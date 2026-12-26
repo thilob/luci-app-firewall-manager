@@ -1,12 +1,19 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.2
-PKG_RELEASE:=1
+PKG_VERSION:=0.3
+PKG_RELEASE:=2
 PKG_PO_VERSION:=$(PKG_VERSION)-r$(PKG_RELEASE)
 
 LUCI_TITLE:=Firewall Manager
 LUCI_MAINTAINER:=
 LUCI_DEPENDS:=+luci-base
+
+MANAGER_ROOT:=$(realpath $(CURDIR)/..)
+PKG_FILE_DEPENDS+=$(MANAGER_ROOT)/templates $(MANAGER_ROOT)/template-schema.json $(MANAGER_ROOT)/tools/build_catalog.py
+
+define Build/Prepare/luci-app-firewall-manager
+	python3 $(MANAGER_ROOT)/tools/build_catalog.py $(PKG_BUILD_DIR)/htdocs/luci-static/resources/firewallmanager/catalog.json
+endef
 
 include $(TOPDIR)/feeds/luci/luci.mk
 

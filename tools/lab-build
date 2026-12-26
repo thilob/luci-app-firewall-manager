@@ -5,3 +5,4 @@ cd "$LAB/sdk"
 pkg=package/feeds/fwmanager/luci-app-firewall-manager
 make "$pkg/clean" V=s
 make -j2 "$pkg/compile" V=s
+python3 "$ROOT/tools/size_report.py" "${packages[@]/#/$LAB/sdk/bin/packages/x86_64/fwmanager/}"

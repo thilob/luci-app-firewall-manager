@@ -19,13 +19,21 @@ flowchart TD
     H --> I[Speichern und Anwenden]
 ```
 
-Der Katalog liegt im Projekt unter templates/. Für 0.3 beim Paketbau die geprüften JSON-Dateien als statische Ressourcen einbinden. Keine zweite manuell gepflegte Kopie. Nur öffentliche Vorlagen dort ausliefern. Private Adressen und lokale Profile gehören in einen zugriffsgeschützten Bereich. Schema und Python-Tests bleiben auf dem Entwicklungsrechner.
+Der Katalog liegt im Projekt unter templates/. Seit 0.3 erzeugt der LuCI-Build aus den freigegebenen Vorlagen eine statische Datei `firewallmanager/catalog.json`. Keine zweite manuell gepflegte Kopie. Nur öffentliche Vorlagen dort ausliefern. Private Adressen und lokale Profile gehören in einen zugriffsgeschützten Bereich. Schema und Python-Tests bleiben auf dem Entwicklungsrechner.
 
 ## Bestandsansicht in 0.2
 
 Die View lädt über `uci.load('firewall')` die sichtbare Sitzungskonfiguration. `uci.sections('firewall')` liefert die Abschnitte in UCI-Reihenfolge. Die getrennten Tabellen für `zone`, `forwarding` und `rule` erhalten die Reihenfolge innerhalb jedes Typs. Eine Zonenweiterleitung entspricht einem Abschnitt `forwarding`. Portweiterleitungen vom Typ `redirect` gehören nicht zu dieser Liste. Die Nummer der Regel beschreibt die Position in der Regelliste, keine globale Ausführungsreihenfolge.
 
 Die Statusspalte zeigt die Aktivierung laut Konfiguration und zusätzlich sichtbare Vormerkungen aus `(await uci.changes()).firewall`. Die Zahl der Vormerkungen zählt UCI-Operationen. Mehrere können dieselbe Regel betreffen. Auch entfernte Abschnitte bleiben in der Liste der Operationen nachvollziehbar. Der Manager fragt keine nftables-Zähler ab. Fehlende Zonenrichtlinien zeigt er mit dem Wert aus `defaults` oder dem fw4-Standard DROP an. Die Details enthalten nur tatsächlich vorhandene Optionen.
+
+## Lesende Vorschau in 0.3-r2
+
+`catalog.js` verwaltet die Auswahl im Browser anhand von Vorlagen- und Dienst-ID. Suchwörter werden gemeinsam ausgewertet. Reine Zahlen müssen einen Quell- oder Zielport exakt treffen. Die Vorschau in `preview.js` verarbeitet den beim Seitenaufruf eingelesenen Bestand und die Auswahl in Klickreihenfolge. Änderungen an Entwurfsfeldern oder Auswahl verwerfen das Ergebnis. Der Suchfilter verändert die Auswahl nicht.
+
+Die Vorschau akzeptiert einzelne Hostadressen bei expliziter IP-Familie. Bei IPv4 + IPv6 bleiben beide Adressfelder leer. Die Position zählt alle UCI-Regeln. Die Suche nach möglichen Überschneidungen vergleicht aktive Regeln nach Richtung, Zonen, Familie, Protokoll und einzeln angegebenem Zielport. Adressen, Quellports, Portbereiche, zusätzliche Bedingungen und die tatsächliche Kettenauswertung sind dabei offen. Ein Hinweis beweist keine Deckung. Auch ohne Hinweis kann eine andere Regel relevant sein.
+
+Für 0.4 liegt das reine Vergleichsmodell in `src/groups.js` außerhalb des Pakets. Es ordnet benannte Mitglieder anhand expliziter Verweise zu, meldet unklare Gruppen und lässt deren Regeln in der Einzelansicht. Die Momentaufnahme erhält die Reihenfolge von Abschnitten und Listen, einschließlich unbekannter Optionen und übergebener Vormerkungen. Das Modell hat keinen UCI-Zugriff. Frisches Einlesen, Bestätigung und Behandlung von Teilfehlern gehören zum noch offenen Speichervorgang.
 
 ## Vertrag zwischen UI und Generator
 
@@ -119,3 +127,13 @@ Bewahre UCI-Abschnitts-ID, Reihenfolge, Aktivierung und unbekannte Optionen. Erz
 - [fw4-Ketten](https://github.com/openwrt/firewall4/blob/master/root/usr/share/firewall4/templates/ruleset.uc)
 
 Bei abweichenden Versionen die lokalen Quellen für das gewählte Ziel auswerten.
+
+## Testmodell für 0.4
+
+Die Dateien unter `src/` werden in 0.3 nicht in das APK übernommen. Die Gruppenlogik übernimmt die Optionen eines geprüften Entwurfs als unabhängige Kopie. Sie vergibt zufällige Abschnittskennungen mit 16 Bytes aus `crypto.getRandomValues` und berücksichtigt auch Vormerkungen und Umbenennungen. Ein Dienst ergibt eine Einzelregel. Bei mehreren Diensten folgt die Zuordnung als letzter Schritt.
+
+`groups.prepare` berechnet für Aktivieren und Deaktivieren ausschließlich Änderungen an `enabled`. Beim Herauslösen verbleibt die Regel in der Firewall. Beim Auflösen entfällt nur die Gruppe. Eine ausdrückliche Löschvorschau enthält jede zu entfernende Regel mit Position und bisherigen Optionen. Ist kein Verweis mehr übrig, entfällt auch der Gruppenabschnitt. Bei unklaren Mitgliedern sind Aktionen an der Firewall gesperrt.
+
+`staging.review` bindet eine einmalige Bestätigung an den unveränderlichen Entwurf. Die Testanbindung liest die Sitzung vor dem ersten Schritt frisch ein. Änderungen am Ausgangsstand führen zu einem Vergleich mit alten und neuen Werten. Beim ersten Fehler stoppt die Folge. Der anschließende Lesezugriff prüft den tatsächlichen Stand, auch wenn eine Antwort verloren ging. Schlägt das Lesen fehl, ist das Ergebnis unbekannt. Zwischen Prüfung und einzelnem Aufruf bleibt ein Zeitfenster für weitere Änderungen.
+
+Die Testanbindung verwendet die einzelnen Methoden aus LuCIs `uci.js`. Im geprüften Feed sammelt `uci.save()` mehrere Aufrufe, bevor es auf ihre Ergebnisse wartet. Für die Fehlerprüfung müssen die Testschritte nacheinander laufen. Die spätere Bedienoberfläche benötigt zusätzlich Berechtigungsprüfung, explizite Bestätigung durch den Benutzer und Anzeige aller Vormerkungen. Das Testmodell enthält keinen Aufruf zum Anwenden oder Zurücksetzen.

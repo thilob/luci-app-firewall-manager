@@ -2,11 +2,26 @@
 set -euo pipefail
 source "$(dirname "$0")/lab-env"
 cd "$ROOT"
+case "${1:-}" in
+    ""|--offline|--groups|--preview) ;;
+    *) echo "Aufruf: tools/lab-test [--offline|--groups|--preview]" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then exit 2; fi
+mkdir -p "$LAB"
+feed="$LAB/luci"
+if [[ ! -x "$feed/build/i18n-scan.pl" ]]; then feed=../luci; fi
 python3 tests/test_catalog.py -v
 python3 tests/test_package.py -v
+python3 tests/test_size.py -v
 /usr/lib/webkit2gtk-4.1/jsc tests/test_view.js
+/usr/lib/webkit2gtk-4.1/jsc tests/test_groups.js
+/usr/lib/webkit2gtk-4.1/jsc tests/test_staging.js
+python3 tools/build_catalog.py .lab/catalog.json
+/usr/lib/webkit2gtk-4.1/jsc tests/test_library.js -- .lab/catalog.json
+/usr/lib/webkit2gtk-4.1/jsc tests/test_preview.js -- .lab/catalog.json "$feed/modules/luci-base/htdocs/luci-static/resources/validation.js"
 app=luci-app-firewall-manager
 msgfmt --check -o /dev/null "$app/po/de/firewall-manager.po"
 msgcmp "$app/po/de/firewall-manager.po" "$app/po/templates/firewall-manager.pot"
-.lab/luci/build/i18n-scan.pl "$app" | msgcmp "$app/po/de/firewall-manager.po" -
-exec python3 -u tools/lab-test.py
+"$feed/build/i18n-scan.pl" "$app" | msgcmp "$app/po/de/firewall-manager.po" -
+if [[ ${1:-} == --offline ]]; then exit 0; fi
+exec python3 -u tools/lab-test.py "$@"

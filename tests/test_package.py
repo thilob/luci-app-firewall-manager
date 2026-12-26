@@ -44,10 +44,15 @@ class PackageTests(unittest.TestCase):
     def test_read_only_view(self):
         source = VIEW.read_text(encoding="utf-8")
         self.assertIn("return view.extend({", source)
-        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "uci"])
+        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "uci", "ui", "firewallmanager.catalog as library"])
         for handler in ("handleSave", "handleSaveApply", "handleReset"):
             self.assertRegex(source, rf"\b{handler}:\s*null\b")
         self.assertEqual(set(re.findall(r"\buci\.(\w+)", source)), {"load", "sections", "changes"})
+        module = (VIEW.parent.parent / "firewallmanager/catalog.js").read_text()
+        preview = (VIEW.parent.parent / "firewallmanager/preview.js").read_text()
+        self.assertNotRegex(preview, r"\b(?:uci|rpc|fs|request)\.|innerHTML|fetch\s*\(")
+        self.assertNotRegex(module, r"\b(?:uci|rpc|fs)\.|request\.(?!get)")
+        self.assertIn("request.get(L.resource('firewallmanager/catalog.json'))", module)
         self.assertNotRegex(source, r"\b(?:rpc|fs)\.|\bfetch\s*\(")
 
 

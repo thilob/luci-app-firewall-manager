@@ -1,6 +1,6 @@
 # Lokales Entwicklungs- und Testlabor
 
-Alle Befehle im Verzeichnis `firewall-manager/` ausführen. Die Skripte reservieren `.lab/` für das Labor und erzeugen dort auch Konfigurationen, Schlüssel, Downloads und Logs. Die vier Git-Arbeitsbäume dienen als Quellen. Das SDK ist der einzige Buildbaum. Änderungen am Paket sind über den Link im lokalen Feed beim nächsten Build verfügbar.
+Alle Befehle im Verzeichnis `firewall-manager/` ausführen. Die Skripte reservieren `.lab/` für das Labor und erzeugen dort auch Konfigurationen, Schlüssel, Downloads und Logs. Die vier Git-Arbeitsbäume dienen als Quellen. Das SDK und der optionale [WR3000-ImageBuilder](wr3000.md) liegen unter `.lab/`. Änderungen am Paket sind über den Link im lokalen Feed beim nächsten Build verfügbar.
 
 ## Einmalig auf Manjaro x86-64
 
@@ -30,7 +30,9 @@ Der erste Build lädt zusätzliche geprüfte Quellarchive über das SDK und baut
 tools/lab-vm
 ```
 
-Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Nicht gleichzeitig mit dem automatisierten Test starten.
+Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Der automatische Test verwendet einen eigenen Snapshot auf 127.0.0.1 Port 18082. Das Signierskript ersetzt das Paketabbild durch Umbenennen. Bereits gestartete Gäste behalten ihr bisheriges Abbild.
+
+Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18083](http://127.0.0.1:18083/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-03` beendet `systemctl --user stop firewall-manager-preview-03` den Dienst.
 
 Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
 
@@ -58,7 +60,7 @@ Der Vergleich mit dem [Referenzklon](stand-0.1.md) zeigt unveränderte Menü- un
 
 ## Automatisierte Abnahme
 
-`tools/lab-test` führt zunächst Katalog-, Struktur-, JavaScriptCore- und Übersetzungsprüfungen aus. Für den Gast verwendet es die zuletzt signierten Pakete. Bei Änderungen deshalb immer zuerst neu bauen und signieren. Die serielle Ausgabe landet unter `.lab/serial.log`. Das Terminalprotokoll lässt sich unter Bash mit folgendem Befehl festhalten.
+`tools/lab-test` führt zunächst Katalog-, Struktur-, JavaScriptCore- und Übersetzungsprüfungen aus. Für den Gast verwendet es die zuletzt signierten Pakete. Bei Änderungen deshalb immer zuerst neu bauen und signieren. Die serielle Ausgabe landet unter `.lab/test-serial.log`. Das Terminalprotokoll lässt sich unter Bash mit folgendem Befehl festhalten.
 
 ```bash
 set -o pipefail
@@ -111,3 +113,25 @@ Seit 0.2 tragen App und Sprachpaket dieselbe Versionsnummer. Das Signierskript w
 | Entfernung und Zustand | Nach der Entfernung nur der eigene Menüeintrag verschwunden. Standard-Firewall erreichbar. Alle vier Messungen ergaben die oben genannte SHA-256-Prüfsumme und leere Ausgabe von `uci changes firewall`. |
 
 Der letzte Durchlauf von `tools/lab-test` endete mit Status 0. Die Meldung zu `uci/get` während der Anmeldung aus dem 0.1-Test trat wieder auf. Die separat geprüften Seiten nach der Anmeldung meldeten keine JavaScript-Fehler.
+
+
+## Version 0.3 vom 26.12.2026
+
+Beide Stände 0.3-r1 (Bibliothek) und 0.3-r2 (zusätzlich Regelvorschau) wurden im oben genannten SDK gebaut, lokal signiert und jeweils in einem frischen x86-64-Snapshot über System → Software installiert. Beide Durchläufe endeten mit Status 0.
+
+- Standard-LuCI und Manager zeigten zwei Zonen und neun Verkehrsregeln in gleicher Reihenfolge.
+- Chrome prüfte beide Sprachen, die leere Anfangsauswahl, kombinierte Suchbegriffe, eine Suche ohne Treffer, Beibehalten und Aufheben der Auswahl.
+- In r2 prüfte Chrome zusätzlich HTTPS für LAN → WAN mit Ziel 192.0.2.10, das Verwerfen des Entwurfs bei Eingabe einer IPv6-Adresse für IPv4 und den Hinweis zur Portweiterleitung.
+- Die Firewall-Prüfsumme blieb vor der Installation, nach der Installation, nach den Seitenaufrufen und nach der Entfernung bei `7ec1d9cd5cf448cf26e1360b9fb23f59f60c40cd40a65da6a7d8a162b61af2c5`. Die Konsole meldete keine offenen Firewalländerungen. Die bekannte Meldung zu `uci/get` während der Anmeldung trat auch ohne App auf. Auf den geprüften Seiten nach der Anmeldung gab es keine JavaScript-Fehler.
+
+Offline sind unter anderem die Entwürfe für HTTPS, SMTP und IMAPS, DHCP-Rollen, die Richtungen INPUT, OUTPUT und FORWARD, Namenskollisionen, IPv6 und ungültige Auswahlen geprüft. Die Abnahme von 0.4 einschließlich Speichern, Gruppen und Teilfehlern steht aus.
+
+## Separater Integrationstest für den Entwurf von 0.4
+
+`tools/lab-test --groups` führt zunächst die reguläre Abnahme durch. Erst nach Entfernung beider APKs startet der optionale Modelltest in einer neuen Chrome-Sitzung. Er verwendet die LuCI-Module des Gasts und die Arbeitskopie von `src/`. Dafür legt das Labor in der Wegwerf-VM eine leere UCI-Konfiguration `firewall_manager` an. Beim ersten Versuch verweigerte rpcd auch dem Administrator den Zugriff. Der Test richtet deshalb zusätzlich im Gast eine auf diese Konfiguration begrenzte Lese- und Schreibberechtigung ein und startet rpcd vor der Testanmeldung neu. Ein pro Lauf erzeugter Marker aus der seriellen Konsole und der feste Loopback-Port identifizieren die VM vor den Testaufrufen.
+
+Der Test stellt die Bestätigung im Browserprogramm nach. Er verwendet ausschließlich synthetische Regeln und die Sitzung des VM-Administrators. Die Regeln bleiben in der Sitzung vorgemerkt. Der Test ruft weder Anwenden noch Zurücksetzen auf. Die Konsole kontrolliert zum Abschluss die unveränderte Firewall-Datei und die VM wird verworfen. Dieser Test prüft keine Schreibberechtigungen des Pakets und keine Persistenz nach einer Neuanmeldung.
+
+Der zweite Durchlauf am 26.12.2026 mit der Gast-ACL endete mit Status 0. Die drei benannten Regeln für HTTP, HTTPS und QUIC erschienen in der richtigen Reihenfolge und mit denselben Kennungen in der Standardtabelle „Traffic Rules“. Der Test änderte Name und Aktivierung von QUIC über die LuCI-UCI-Schnittstelle. Eine vorher erstellte Vorschau wurde verworfen. Nach einem künstlichen Abbruch vor dem zweiten Aufruf einer Sammeländerung erkannte das Modell die erste Änderung. Nach dem Herauslösen von QUIC und Entfernen der übrigen Mitglieder verglich der Test alle erhaltenen Abschnitte mit dem Ausgangszustand vor dem Löschen. Die Prüfsumme der Firewall-Datei blieb gleich.
+
+Für die vollständige Abnahme fehlen unter anderem die Integration in das Paket, Bedienung über die sichtbaren Formulare, Tests mit eingeschränkten Konten, dauerhaftes Speichern und erneute Anmeldung, parallele Sitzungen sowie die vollständigen Szenarien aus dem [Lastenheft](requirements.md).

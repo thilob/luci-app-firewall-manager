@@ -1,10 +1,15 @@
 """Offline tests for the development host."""
 import json
 import unittest
+import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from jsonschema import Draft202012Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from build_catalog import catalog
+
 SCHEMA = json.loads((ROOT / "template-schema.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
 CATALOG = {p.stem: json.loads(p.read_text(encoding="utf-8"))
@@ -21,6 +26,27 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(key, entry["id"])
                 ids = [s["id"] for s in entry["services"]]
                 self.assertEqual(len(ids), len(set(ids)))
+
+    def test_public_catalog(self):
+        public = catalog()
+        self.assertGreaterEqual(sum(len(t["services"]) for t in public), 20)
+        self.assertTrue({"web", "mail", "dns", "mqtt", "ldap"} <= {t["id"] for t in public})
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "web.json").write_text(json.dumps(CATALOG["web"]))
+            (directory / "private.json").write_text("{}")
+            index = directory / "public.txt"
+            index.write_text("web")
+            self.assertEqual(catalog(directory), [CATALOG["web"]])
+            for bad in ["web\nweb", "../web", "", "private"]:
+                index.write_text(bad)
+                with self.assertRaises((ValueError, ValidationError)):
+                    catalog(directory)
+            index.write_text("web")
+            duplicate = dict(CATALOG["web"], services=[CATALOG["web"]["services"][0]] * 2)
+            (directory / "web.json").write_text(json.dumps(duplicate))
+            with self.assertRaises(ValueError):
+                catalog(directory)
 
     def test_invalid_values(self):
         base = CATALOG["web"]

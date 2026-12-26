@@ -1,5 +1,6 @@
 """Abnahme in einer frischen QEMU-Sitzung, ausschließlich über serielle Konsole und Loopback."""
 import os
+import sys
 from pathlib import Path
 import time
 import traceback
@@ -31,6 +32,9 @@ def check_pages(*cases):
                     browser.page(*args)
                     if args == (True, True):
                         browser.compare_inventory()
+                        browser.page(True, True)
+                    if args[0]:
+                        browser.library(args[2] if len(args) > 2 else "en")
                 except Exception as error:
                     failures.append(error)
                     traceback.print_exc()
@@ -53,9 +57,12 @@ def verify(label):
 if not (lab / "packages.img").is_file():
     raise SystemExit("Zuerst tools/lab-sign ausführen")
 
-vm = pexpect.spawn("tools/lab-vm", encoding="utf-8", codec_errors="replace", timeout=120)
+preview = sys.argv[1:] == ["--preview"]
+mode = "--preview" if preview else "--test"
+logfile = "preview-serial.log" if preview else "test-serial.log"
+vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
 try:
-    with (lab / "serial.log").open("w") as log:
+    with (lab / logfile).open("w") as log:
         vm.logfile_read = log
         vm.expect("Please press Enter to activate this console")
         vm.sendline()
@@ -69,6 +76,16 @@ try:
         menu = "/usr/share/luci/menu.d/luci-app-firewall-manager.json"
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")
         baseline = state("Vorher")
+        if preview:
+            print(run("apk --no-network add /mnt/*.apk"))
+            run(f"test -s {menu} && apk info -e luci-i18n-firewall-manager-de")
+            verify("Vorschau")
+            print("VM bereit unter http://127.0.0.1:18083/cgi-bin/luci/admin/network/firewall-manager")
+            try:
+                vm.expect(pexpect.EOF, timeout=None)
+            except KeyboardInterrupt:
+                pass
+            sys.exit(0)
         check_pages((False, False))
         for filename in run("printf '%s\\n' /mnt/*.apk").splitlines():
             with chrome() as browser:
@@ -82,6 +99,10 @@ try:
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")
         check_pages((False, False))
         verify("Entfernt")
+        if sys.argv[1:] == ["--groups"] and not failures:
+            from lab_groups import check_groups
+            check_groups(run)
+            verify("Nach isoliertem Gruppentest")
 finally:
     vm.close(force=True)
 

@@ -1,6 +1,8 @@
 'use strict';
 'require view';
 'require uci';
+'require ui';
+'require firewallmanager.catalog as library';
 
 function value(v) {
 	return (Array.isArray(v) ? v.join(', ') : v) || '—';
@@ -64,23 +66,29 @@ function endpoint(zone, ip, port) {
 
 return view.extend({
 	load() {
-		return uci.load('firewall').then(() => Promise.all([
+		const inventory = uci.load('firewall').then(() => Promise.all([
 			uci.sections('firewall'),
 			uci.changes().then(changes => changes.firewall || []).catch(() => null)
 		])).catch(() => null);
+		return Promise.all([ inventory, library.loadCatalog() ]);
 	},
 
-	render(data) {
-		const content = [ E('h2', {}, [ _('Firewall Manager') ]) ];
-		if (data == null)
-			content.push(E('p', { 'role': 'alert' }, [
-				_('Cannot read the firewall configuration. Check your permissions and the UCI configuration.')
-			]));
-		else
-			content.push(...this.inventory(data[0], data[1]));
+	render([data, items]) {
+		const inventory = data == null ? [ E('p', { 'role': 'alert' }, [
+			_('Cannot read the firewall configuration. Check your permissions and the UCI configuration.')
+		]) ] : this.inventory(data[0], data[1]);
 
-		content.push(E('small', {}, [ _('Version 0.2'), ' · ', _('Created with vibe coding.') ]));
-		return E('div', {}, content);
+		const panes = E('div', {}, [
+			E('div', { 'data-tab': 'inventory', 'data-tab-title': _('Inventory'), 'data-tab-active': 'true' }, inventory),
+			E('div', { 'data-tab': 'library', 'data-tab-title': _('Service library') }, [ library.render(items, data?.[0]) ])
+		]);
+		const root = E('div', {}, [
+			E('h2', {}, [ _('Firewall Manager') ]),
+			panes,
+			E('small', {}, [ _('Version 0.3'), ' · ', _('Created with vibe coding.') ])
+		]);
+		ui.tabs.initTabGroup(panes.childNodes);
+		return root;
 	},
 
 	inventory(sections, changes) {

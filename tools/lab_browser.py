@@ -9,7 +9,7 @@ from urllib.request import urlopen
 
 from websocket import create_connection
 
-BASE = "http://127.0.0.1:18081/cgi-bin/luci/admin/network/"
+BASE = "http://127.0.0.1:18082/cgi-bin/luci/admin/network/"
 
 
 def wait(check, timeout=45):
@@ -109,7 +109,7 @@ class Browser:
         present = self.js("""!!document.querySelector('a[href$="/network/firewall-manager"]')""")
         if present != installed:
             raise RuntimeError(f"Menüeintrag unerwartet: {present}")
-        if manager and self.js("!!document.querySelector('#view button, #view input')"):
+        if manager and self.js("!!document.querySelector('#view [data-tab=inventory] button, #view [data-tab=inventory] input')"):
             raise RuntimeError("Unerwartete Schaltfläche")
         if self.errors:
             errors, self.errors = self.errors, []
@@ -164,3 +164,62 @@ class Browser:
             print("Abgleich mit Standard-LuCI", kind, len(current), "OK")
             if kind == "zone":
                 self.page(True, True)
+
+    def library(self, lang):
+        self.js("""document.querySelector('li[data-tab="library"] a').click()""")
+        wait(lambda: self.js("!!document.querySelector('#fm-search')?.offsetWidth"), 6)
+        selection = "document.querySelectorAll('#fm-library input:checked').length"
+        if self.js(selection) or self.js("document.querySelectorAll('#fm-library tbody tr').length") < 20:
+            raise RuntimeError("Fehlerhafte Dienstliste oder Vorauswahl")
+
+        def search(term, expected):
+            self.js(f"""document.querySelector('#fm-search').value = {json.dumps(term)};
+                document.querySelector('#fm-search').dispatchEvent(new Event('input'))""")
+            result = self.js("""Array.from(document.querySelectorAll('#fm-library tbody input'))
+                .filter(box => box.closest('tr').style.display !== 'none').map(box => box.value)""")
+            if sorted(result) != sorted(expected):
+                raise RuntimeError(f"Suche {term}: {result}")
+
+        search("443", ["web/https", "web/quic"])
+        search("TCP 443", ["web/https"])
+        self.js("""document.querySelector('#fm-library input[value="web/https"]').click()""")
+        self.js("document.querySelector('#fm-draft summary').click()")
+
+        def field(name, value):
+            self.js(f"""(() => {{
+                const input = document.getElementById('fm-{name}');
+                input.value = {json.dumps(value)};
+                input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'));
+            }})()""")
+
+        def preview():
+            return self.js("""document.querySelector('#fm-preview').click();
+                document.querySelector('#fm-result').innerText""")
+
+        field("direction", "forward")
+        field("src", "lan")
+        field("dest", "wan")
+        field("family", "ipv4")
+        field("target", "ACCEPT")
+        field("dest_ip", "192.0.2.10")
+        result = preview()
+        for token in ("FORWARD", "option dest_port '443'", "option dest_ip '192.0.2.10'",
+                      "option proto 'tcp'", "Nur Entwurf" if lang == "de" else "Draft only"):
+            if token not in result:
+                raise RuntimeError(f"Vorschau fehlerhaft {result}")
+        field("dest_ip", "2001:db8::1")
+        if self.js("document.querySelector('#fm-result').textContent") or "config rule" in preview():
+            raise RuntimeError("Veraltete oder ungültige Vorschau")
+        field("direction", "dnat")
+        if "INPUT" not in preview():
+            raise RuntimeError("Hinweis zur Portweiterleitung fehlt")
+        print("Regelvorschau OK", lang)
+        search("IMAPS", ["mail/imaps"])
+        if self.js(selection) != 1:
+            raise RuntimeError("Suche hat die Auswahl geändert")
+        search("UDP 53", ["dns/dns-udp"])
+        search("65536", [])
+        self.js("document.querySelector('#fm-library button').click()")
+        if self.js(selection) or self.errors:
+            raise RuntimeError(f"Bibliotheksfehler {self.errors}")
+        print("Dienstbibliothek OK", lang)

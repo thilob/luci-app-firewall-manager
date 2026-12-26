@@ -1,0 +1,12 @@
+{
+  "id": "mqtt",
+  "version": 1,
+  "name": "MQTT",
+  "category": "IoT",
+  "family": "any",
+  "directions": ["input", "forward", "output"],
+  "services": [
+    {"id": "mqtt", "name": "MQTT", "protocol": "tcp", "destination_port": 1883},
+    {"id": "mqtt-tls", "name": "MQTT TLS", "protocol": "tcp", "destination_port": 8883}
+  ]
+}

@@ -11,11 +11,8 @@ stage=$(mktemp -d "$LAB/stage.XXXXXX")
 trap 'rm -f "$stage"/*.apk "$stage/test.pem.pub"; rmdir "$stage"' EXIT
 openssl rsa -in keys/test.pem -pubout -out "$stage/test.pem.pub"
 apk="$LAB/sdk/staging_dir/host/bin/apk"
-makefile="$ROOT/luci-app-firewall-manager/Makefile"
-version=$(sed -n 's/^PKG_VERSION:=//p' "$makefile")
-release=$(sed -n 's/^PKG_RELEASE:=//p' "$makefile")
-for name in luci-app-firewall-manager luci-i18n-firewall-manager-de; do
-    cp "sdk/bin/packages/x86_64/fwmanager/$name-$version-r$release.apk" "$stage/"
+for file in "${packages[@]}"; do
+    cp "sdk/bin/packages/x86_64/fwmanager/$file" "$stage/"
 done
 # Nur lokal gebaute, noch unsignierte Eingaben zum Signieren zulassen.
 for file in "$stage"/*.apk; do

@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Version 0.2 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Ansicht ist schreibgeschützt. Sie zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Version 0.3 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Ansicht ist schreibgeschützt. Sie zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -9,6 +9,12 @@ Version 0.2 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall 
 1. Den gemeinsamen Ordner mit `openwrt`, `luci`, `firewall4` und `firewall-manager` öffnen.
 2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
 3. Für den Paketbau und die VM-Tests das [Labor einrichten](docs/labor.md).
+
+## Dienste und Regelvorschau
+
+Im Reiter **Dienstbibliothek** lassen sich 21 Dienste aus elf Vorlagen einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
+
+Unter **Regelvorschau** Richtung, Zonen, IP-Familie und Aktion wählen. Optional einzelne Hostadressen eintragen. Das Ergebnis zeigt je Dienst einen UCI-Entwurf mit Position und möglichen Überschneidungen. Der Entwurf bleibt im Browser und verschwindet beim Neuladen. In **Traffic Rules** ändert sich damit noch nichts.
 
 ## Geplanter Ablauf
 
@@ -22,6 +28,7 @@ Ab 0.4 soll der Manager mehrere ausgewählte Dienste als [Regelgruppe](docs/arch
 - [Architektur und Datenfluss](docs/architecture.md)
 - [Meilensteine](docs/roadmap.md)
 - [Build und Test](docs/development.md)
+- [Größenprüfung für den Cudy WR3000 V1](docs/wr3000.md)
 - [Vorlagenschema](template-schema.json) und [Webbeispiel](templates/web.json)
 
 Die Lizenzentscheidung steht noch aus. Vor einer Veröffentlichung Lizenz und Herkunft eventuell übernommener Bestandteile prüfen.

@@ -10,8 +10,15 @@ drive=()
 if [[ -f packages.img ]]; then
     drive=(-drive file=packages.img,format=raw,if=virtio,readonly=on)
 fi
+port=18081
+case "${1:-}" in
+    --test) port=18082 ;;
+    --preview) port=18083 ;;
+    "") ;;
+    *) echo "Ungültiger VM-Modus" >&2; exit 2 ;;
+esac
 exec qemu-system-x86_64 -L "$host/share/qemu" -accel tcg -m 384 -smp 1 \
     -display none -serial stdio -monitor none -no-reboot \
     -drive file=openwrt.img,format=raw,if=virtio,snapshot=on "${drive[@]}" \
-    -netdev user,id=lan,restrict=on,net=192.168.1.0/24,hostfwd=tcp:127.0.0.1:18081-192.168.1.1:80 \
+    -netdev "user,id=lan,restrict=on,net=192.168.1.0/24,hostfwd=tcp:127.0.0.1:$port-192.168.1.1:80" \
     -device virtio-net-pci,netdev=lan,romfile=

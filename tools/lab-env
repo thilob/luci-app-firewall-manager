@@ -8,3 +8,9 @@ export LD_LIBRARY_PATH="$host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PYTHONPATH="$(echo "$host"/lib/python*/site-packages)${PYTHONPATH:+:$PYTHONPATH}"
 export QEMU_MODULE_DIR="$host/lib/qemu"
 export BISON_PKGDATADIR="$host/share/bison"
+
+# Nur die zur aktuellen App-Version gehörenden APKs verwenden.
+makefile="$ROOT/luci-app-firewall-manager/Makefile"
+version=$(sed -n 's/^PKG_VERSION:=//p' "$makefile")
+release=$(sed -n 's/^PKG_RELEASE:=//p' "$makefile")
+packages=(luci-app-firewall-manager-"$version"-r"$release".apk luci-i18n-firewall-manager-de-"$version"-r"$release".apk)

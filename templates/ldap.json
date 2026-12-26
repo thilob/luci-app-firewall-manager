@@ -1,0 +1,12 @@
+{
+  "id": "ldap",
+  "version": 1,
+  "name": "LDAP",
+  "category": "Infrastruktur",
+  "family": "any",
+  "directions": ["input", "forward", "output"],
+  "services": [
+    {"id": "ldap", "name": "LDAP", "protocol": "tcp", "destination_port": 389},
+    {"id": "ldaps", "name": "LDAPS", "protocol": "tcp", "destination_port": 636}
+  ]
+}

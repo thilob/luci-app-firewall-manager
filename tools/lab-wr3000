@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Build-only test. No network connection to any router.
+set -euo pipefail
+source "$(dirname "$0")/lab-env"
+cd "$LAB"
+archive=openwrt-imagebuilder-25.12.7-mediatek-filogic.Linux-x86_64.tar.zst
+hash=b858d8c0d7d9dce0dd36c462de5c8663729348df3b1e9fb64fe76ce4bda7d632
+if [[ ! -d filogic ]]; then
+    if [[ ! -s downloads/$archive ]]; then
+        curl --retry 3 -fsSL "https://downloads.openwrt.org/releases/25.12.7/targets/mediatek/filogic/$archive" -o "downloads/$archive.tmp"
+        mv "downloads/$archive.tmp" "downloads/$archive"
+    fi
+    echo "$hash  downloads/$archive" | sha256sum -c -
+    mkdir filogic.new
+    tar --zstd -xf "downloads/$archive" --strip-components=1 -C filogic.new
+    mv filogic.new filogic
+fi
+cd filogic
+mkdir -p keys
+chmod 700 keys
+grep -qx 'CONFIG_SIGNATURE_CHECK=y' .config
+profile=cudy_wr3000-v1
+out=$LAB/wr3000
+prefix=openwrt-25.12.7-mediatek-filogic-$profile
+build_image() {
+    local dir=$1
+    local work
+    work=$(mktemp -d "$out/build.XXXXXX")
+    make image PROFILE="$profile" PACKAGES="$2" BIN_DIR="$work"
+    chmod 600 keys/local-private-key.pem
+    test -s "$work/$prefix-squashfs-sysupgrade.bin"
+    stat -c %s build_dir/target-*/linux-mediatek_filogic/root.squashfs > "$work/root.bytes"
+    mkdir -p "$dir"
+    mv "$work"/* "$dir/"
+    rmdir "$work"
+}
+# Only retain the current pair in this dedicated ImageBuilder's package index.
+mkdir -p "$out/previous"
+for old in packages/luci-{app-firewall-manager,i18n-firewall-manager-de}-*.apk; do
+    if [[ -f $old ]]; then mv "$old" "$out/previous/"; fi
+done
+if [[ ! -s "$out/reference/root.bytes" || ${1:-} == --refresh ]]; then
+    build_image "$out/reference" luci
+fi
+for file in "${packages[@]}"; do
+    "$LAB/sdk/staging_dir/host/bin/apk" --keys-dir "$LAB/packages" verify "$LAB/packages/$file"
+done
+cp "$LAB/packages/test.pem.pub" keys/fwmanager.pem
+for file in "${packages[@]}"; do cp "$LAB/packages/$file" packages/; done
+target="$out/$version-r$release"
+build_image "$target" 'luci luci-app-firewall-manager luci-i18n-firewall-manager-de'
+for name in luci-app-firewall-manager luci-i18n-firewall-manager-de; do
+    grep -Fx "$name - $version-r$release" "$target/$prefix.manifest"
+done
+diff -u "$out/reference/$prefix.manifest" <(grep -vE '^luci-(app-firewall-manager|i18n-firewall-manager-de) ' "$target/$prefix.manifest") || {
+    echo 'Abweichender Paketstand. Referenz mit --refresh neu bauen.' >&2
+    exit 1
+}
+ref=$(stat -c %s "$out/reference/$prefix-squashfs-sysupgrade.bin")
+size=$(stat -c %s "$target/$prefix-squashfs-sysupgrade.bin")
+delta=$(( $(cat "$target/root.bytes") - $(cat "$out/reference/root.bytes") ))
+printf 'WR3000 V1, Byte: Referenz %d, mit App %d, Differenz %+d, SquashFS %+d\n' "$ref" "$size" "$((size-ref))" "$delta" | tee "$target/report.txt"
