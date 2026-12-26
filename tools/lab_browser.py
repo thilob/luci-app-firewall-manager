@@ -208,9 +208,66 @@ class Browser:
                       "option proto 'tcp'", "Nur Entwurf" if lang == "de" else "Draft only"):
             if token not in result:
                 raise RuntimeError(f"Vorschau fehlerhaft {result}")
+        router = "Dieser Router" if lang == "de" else "This router"
+        for direction in ("forward", "input", "output"):
+            field("direction", direction)
+            for target in ("ACCEPT", "REJECT", "DROP"):
+                field("target", target)
+                result = preview()
+                data = self.js("""(() => {
+                    const route = document.querySelector('#fm-result .fm-route');
+                    if (!route) return null;
+                    const track = route.querySelector('.fm-route-track');
+                    const endpoints = Array.from(track.querySelectorAll('.fm-endpoint strong'),
+                        node => node.textContent);
+                    return [endpoints, track.innerText, route.querySelector('figcaption').innerText,
+                        track.querySelectorAll('.fm-link')[1].textContent];
+                })()""")
+                expected = [router if direction == "output" else "lan", router if direction == "input" else "wan"]
+                if not data or data[0] != expected or data[3] != ("→" if target == "ACCEPT" else "⊣"):
+                    raise RuntimeError(f"Paketweg {direction} {target}: {result}")
+                for token in [*expected, direction.upper(), target, "TCP", "IPv4", "443", "192.0.2.10"]:
+                    if token not in data[1] or token not in data[2]:
+                        raise RuntimeError(f"Text und Grafik weichen ab: {token} {data}")
+        print("Paketweg und Erklärung OK", lang, 9)
         field("dest_ip", "2001:db8::1")
         if self.js("document.querySelector('#fm-result').textContent") or "config rule" in preview():
             raise RuntimeError("Veraltete oder ungültige Vorschau")
+        field("family", "ipv6")
+        field("direction", "forward")
+        field("src_ip", "2001:db8:1::10")
+        field("group", "Web IPv6")
+        field("target", "REJECT")
+        search("443", ["web/https", "web/quic"])
+        self.js("""document.querySelector('#fm-library input[value="web/quic"]').click()""")
+        preview()
+        routes = self.js("""Array.from(document.querySelectorAll('#fm-result .fm-route'), route =>
+            [route.querySelector('.fm-route-track').innerText, route.querySelector('figcaption').innerText,
+             route.parentElement.querySelector('pre').innerText])""")
+        if len(routes) != 2:
+            raise RuntimeError(f"Zwei Paketwege erwartet: {routes}")
+        for (track, sentence, diff), protocol in zip(routes, ("tcp", "udp")):
+            for token in ("2001:db8:1::10", "2001:db8::1", "IPv6", "443", "REJECT", protocol.upper()):
+                if token not in track or token not in sentence:
+                    raise RuntimeError(f"IPv6-Paketweg: {token} fehlt")
+            if f"option proto '{protocol}'" not in diff or "option family 'ipv6'" not in diff:
+                raise RuntimeError(f"UCI-Differenz passt nicht zur Grafik: {diff}")
+        self.js("document.querySelector('#fm-library button').click()")
+        if self.js("document.querySelectorAll('#fm-result .fm-route').length"):
+            raise RuntimeError("Veraltete Paketwege nach Aufheben der Auswahl")
+        field("src_ip", "")
+        field("dest_ip", "")
+        field("family", "ipv4")
+        field("direction", "input")
+        field("role", "server")
+        field("target", "ACCEPT")
+        self.js("""document.querySelector('#fm-library input[value="dhcp4-request/dhcpv4-anfrage"]').click()""")
+        preview()
+        ports = self.js("""Array.from(document.querySelectorAll('#fm-result .fm-endpoint'),
+            node => node.lastElementChild.textContent)""")
+        if ports != ["Port 68", "Port 67"]:
+            raise RuntimeError(f"DHCP-Ports vertauscht: {ports}")
+        print("IPv6, HTTPS/QUIC, DHCP und Zurücksetzen OK", lang)
         field("direction", "dnat")
         if "INPUT" not in preview():
             raise RuntimeError("Hinweis zur Portweiterleitung fehlt")

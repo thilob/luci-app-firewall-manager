@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Version 0.5 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Der Entwicklungsstand 0.6 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -23,6 +23,10 @@ Die Farben und Beschriftungen beschreiben die [Konfiguration für neue Verbindun
 Im Reiter **Dienstbibliothek** lassen sich 21 Dienste aus elf Vorlagen einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
 
 Unter **Regelvorschau** Richtung, Zonen, IP-Familie und Aktion wählen. Optional einzelne Hostadressen eintragen. Das Ergebnis zeigt je Dienst einen UCI-Entwurf mit Position und möglichen Überschneidungen. Der Entwurf bleibt im Browser und verschwindet beim Neuladen. In **Traffic Rules** ändert sich damit noch nichts.
+
+### Paketweg in 0.6
+
+Die Vorschau zeigt je Dienst die Quelle, die Firewallentscheidung und das Ziel. Bei INPUT ist der Router das Ziel, bei OUTPUT die Quelle. Bei FORWARD verläuft der Weg zwischen Zonen. Ein unterbrochener Pfeil und die Beschriftung „Gesperrtes Ziel“ markieren DROP und REJECT. Die Erklärung beschreibt die Wirkung bei einem Treffer. Ob die Regel tatsächlich erreicht wird, hängt unter anderem von früheren Regeln ab.
 
 ## Regeln und Gruppen bearbeiten
 

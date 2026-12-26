@@ -163,3 +163,9 @@ Das Paket enthält die Module `groups.js` und `staging.js` unter `firewallmanage
 `staging.review` bindet eine einmalige Bestätigung an den unveränderlichen Entwurf. Der Manager liest die Sitzung vor dem ersten Schritt frisch ein. Änderungen am Ausgangsstand führen zu einem Vergleich mit alten und neuen Werten. Beim ersten Fehler stoppt die Folge. Der anschließende Lesezugriff prüft den tatsächlichen Stand, auch wenn eine Antwort verloren ging. Schlägt das Lesen fehl, ist das Ergebnis unbekannt. Zwischen Prüfung und einzelnem Aufruf bleibt ein Zeitfenster für weitere Änderungen.
 
 Der Manager verwendet die einzelnen Methoden aus LuCIs `uci.js`. Im geprüften Feed sammelt `uci.save()` mehrere Aufrufe, bevor es auf ihre Ergebnisse wartet. Deshalb ruft der Manager die UCI-Methoden nacheinander auf. Der Ergebnisdialog zeigt die offenen Firewalländerungen und führt zur systemweiten Änderungsansicht von LuCI. Nur dort kann der Benutzer die Änderungen anwenden oder zurücksetzen.
+
+## Paketweg im Entwurf von 0.6
+
+`packetpath.js` erhält die bereits validierten Optionen der einzelnen Entwurfsregel. Quelle und Ziel gemeinsam ergeben FORWARD, nur eine Quellzone ergibt INPUT und nur eine Zielzone OUTPUT. Diese Ableitung entspricht der Richtungsauswahl für normale Filterregeln in [fw4](https://github.com/openwrt/firewall4/blob/b6e5157527d361f99ad52eaa6da273cb0f2dfd59/root/usr/share/ucode/fw4.uc#L2485-L2500).
+
+Grafik und Bildunterschrift verwenden ein gemeinsames Datenmodell für Richtung, Aktion, Protokoll, IP-Familie und beide Endpunkte. Die Grafik wird schmalen Bildschirmen untereinander angepasst. Für Bildschirmleser enthält die Bildunterschrift alle Werte einschließlich der bedingten Wirkung. Der Entwurf liest keine weiteren Konfigurationen. Änderungen an den Formularwerten verwerfen zusammen mit der Vorschau auch den Paketweg.

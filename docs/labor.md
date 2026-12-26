@@ -32,7 +32,9 @@ tools/lab-vm
 
 Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Der automatische Test verwendet einen eigenen Snapshot auf 127.0.0.1 Port 18082. Das Signierskript ersetzt das Paketabbild durch Umbenennen. Bereits gestartete Gäste behalten ihr bisheriges Abbild.
 
-Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18085](http://127.0.0.1:18085/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview05-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-05` beendet `systemctl --user stop firewall-manager-preview-05` den Dienst.
+Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18086](http://127.0.0.1:18086/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-18086-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-06` beendet `systemctl --user stop firewall-manager-preview-06` den Dienst.
+
+Eine weitere Vorschau lässt sich mit einem freien lokalen Port starten, etwa mit `FM_PREVIEW_PORT=18087 tools/lab-test --preview`. Die Ports 18081 und 18082 sind für die Konsolen-VM und die automatische Abnahme reserviert. Das Protokoll enthält den gewählten Port im Dateinamen.
 
 Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
 
@@ -170,3 +172,9 @@ Die deutsche Ansicht wurde bei 1.050 und 375 Pixeln Breite in Chrome geprüft. A
 Die erste Ausführung der erweiterten Abnahme endete nach den beiden Sprachtests vor dem Gastneustart mit Signal 15. Die Ursache ist ungeklärt. Der erneute Lauf in einem separaten Benutzerdienst verwendete einen frischen QEMU-Snapshot. Nach dem bestätigten Anwenden und Neustart klassifizierte die Matrix LAN → DMZ als eingeschränkt. Sie zeigte genau HTTP, HTTPS und QUIC mit denselben Kennungen und in derselben Reihenfolge wie die Standardansicht. Eine zusätzliche allgemeine Weiterleitung gab es nicht.
 
 Die Wiederholung von `tools/lab-test --groups` endete mit „VM-Abnahme bestanden“. Einschließlich der Gruppentests, der Anmeldung mit Leserechten und der fehlenden Metadaten bestanden alle Prüfungen. Die Firewall-Prüfsumme nach dem Neustart blieb bis einschließlich Deinstallation gleich. Der [WR3000-Build](wr3000.md) enthält 154 Pakete.
+
+## Erster Entwicklungsstand 0.6-r1 vom 26.12.2026
+
+SDK-Build, Signaturprüfung und `tools/lab-test` waren erfolgreich. Chrome prüfte die Grafik und die Bildunterschrift für INPUT, OUTPUT und FORWARD mit jeweils ACCEPT, DROP und REJECT auf Deutsch und Englisch. Die Quelle und das Ziel, Richtung, Protokoll, IP-Familie und Aktion stimmten überein. Für einen HTTPS-Entwurf wurden zusätzlich die horizontale Darstellung bei 910 Pixeln und die vertikale Darstellung bei 375 Pixeln geprüft. Die Offline-Tests umfassen auch die getrennten DHCP-Ports und IPv6.
+
+Die Firewall-Prüfsumme blieb in der VM bis zur Deinstallation unverändert. Für diesen ersten Stand steht die erneute erweiterte Gruppenabnahme mit Anwenden und Gastneustart noch aus. Der [WR3000-Vergleich](wr3000.md) zeigte 696 Byte mehr im SquashFS als bei 0.5.

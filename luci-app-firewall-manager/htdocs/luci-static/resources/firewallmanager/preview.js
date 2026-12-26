@@ -2,6 +2,7 @@
 'require baseclass';
 'require validation';
 'require firewallmanager.editor as editor';
+'require firewallmanager.packetpath as packetpath';
 
 function zones(sections) {
 	const names = sections.filter(s => s['.type'] === 'zone').map(s => s.name);
@@ -82,13 +83,11 @@ function plan(sections, items, form) {
 
 function describe(rule) {
 	const o = rule.options;
-	const endpoint = side => [ o[side] || _('This router'), o[side + '_ip'] || _('All addresses'),
-		_('Port') + ' ' + (o[side + '_port'] || _('Any')) ].join(' · ');
 	const diff = [ '+ config rule', ...Object.entries(o).map(([key, val]) =>
 		"+     option " + key + " '" + val + "'") ].join('\n');
 	return E('div', {}, [
 		E('strong', {}, [ '#' + rule.position + ' · ' + o.name + ' · ' + o.target + ' · ' + o.proto.toUpperCase() ]),
-		E('p', {}, [ endpoint('src'), ' → ', endpoint('dest') ]),
+		packetpath.render(o),
 		...(rule.matches.length ? [ E('p', {}, [
 			_('Check possible overlaps with these rules'), ' · ', rule.matches.join(', ')
 		]) ] : []),
@@ -154,6 +153,7 @@ return baseclass.extend({
 		const options = zones(sections).map(name => [ name, name ]);
 		const node = E('details', { 'id': 'fm-draft' }, [
 			E('summary', {}, [ _('Rule preview') ]),
+			packetpath.styles(),
 			field('group', _('Group name')),
 			field('prefix', _('Rule name or prefix')),
 			field('direction', _('Direction'), [

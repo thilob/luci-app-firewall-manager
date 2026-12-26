@@ -60,7 +60,8 @@ if not (lab / "packages.img").is_file():
 
 preview = sys.argv[1:] == ["--preview"]
 mode = "--preview" if preview else "--test"
-logfile = "preview05-serial.log" if preview else "test-serial.log"
+preview_port = int(os.environ["FM_PREVIEW_PORT"]) if preview else None
+logfile = f"preview-{preview_port}-serial.log" if preview else "test-serial.log"
 vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
 try:
     with (lab / logfile).open("w") as log:
@@ -81,7 +82,7 @@ try:
             print(run("apk --no-network add /mnt/*.apk"))
             run(f"test -s {menu} && apk info -e luci-i18n-firewall-manager-de")
             verify("Vorschau")
-            print("VM bereit unter http://127.0.0.1:18085/cgi-bin/luci/admin/network/firewall-manager")
+            print(f"VM bereit unter http://127.0.0.1:{preview_port}/cgi-bin/luci/admin/network/firewall-manager")
             try:
                 vm.expect(pexpect.EOF, timeout=None)
             except KeyboardInterrupt:

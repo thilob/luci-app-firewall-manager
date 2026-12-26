@@ -90,3 +90,23 @@ catch (error) {
 }
 assert(collision, 'Random collision must fail closed');
 print('Kopierte Einzelregeln, Gruppen-IDs und Kollisionen OK');
+
+// Both representations must describe exactly the endpoints in the UCI draft.
+const path = new Function('baseclass', '_', readFile(root + 'packetpath.js'))(base, s => s);
+for (const direction of ['input', 'output', 'forward']) {
+	for (const target of ['ACCEPT', 'DROP', 'REJECT']) {
+		const options = draft(['https'], { direction, target }).rules[0].options;
+		const route = path.model(options);
+		assert(route.direction === direction.toUpperCase() && route.target === target &&
+			route.allowed === (target === 'ACCEPT'), 'Direction or verdict');
+		assert(route.source.name === (direction === 'output' ? 'This router' : 'lan') &&
+			route.destination.name === (direction === 'input' ? 'This router' : 'dmz') &&
+			route.source.port === 'Any' && route.destination.port === '443' &&
+			route.destination.address === form.dest_ip && route.protocol === 'TCP', 'Endpoints');
+	}
+}
+const dhcp = path.model(req);
+assert(dhcp.source.port === '68' && dhcp.destination.port === '67' &&
+	dhcp.protocol === 'UDP' && dhcp.family === 'IPv4', 'DHCP endpoints');
+assert(path.model(output[2].options).family === 'IPv6', 'IPv6');
+print('Paketwege für INPUT, OUTPUT und FORWARD OK');

@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Die [VM-Abnahmen für 0.1 bis 0.5](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Nächster Meilenstein ist die grafische Darstellung des Paketwegs in 0.6. Jede Stufe setzt die Abnahme der vorherigen voraus.
+Die [VM-Abnahmen für 0.1 bis 0.5](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Für 0.6 ist die Paketweg-Vorschau im Regelassistenten in Arbeit. Jede Stufe setzt die Abnahme der vorherigen voraus.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|

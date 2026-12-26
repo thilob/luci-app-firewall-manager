@@ -40,7 +40,7 @@ const original = JSON.stringify(sections);
 const tree = page.render([[sections, [['set', 'block', 'enabled', '0'], ['remove', 'old']]], []]);
 const output = text(tree);
 const rules = tree.children[1].children[0].children.find(n => n.attrs.id === 'fm-rule');
-check(output.includes('Firewall Manager') && output.includes('Version 0.5'), 'Version');
+check(output.includes('Firewall Manager') && output.includes('Version 0.6'), 'Version');
 check(output.includes('wan, wan6') && output.includes('REJECT (Default)'), 'Zone');
 check(output.includes('Zone forwarding (1)') && output.includes('Traffic Rules (2)'), 'Counts');
 check(text(rules).indexOf('First') < text(rules).indexOf('Second'), 'Rule order');

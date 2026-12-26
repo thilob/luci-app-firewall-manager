@@ -109,7 +109,7 @@ return view.extend({
 			E('h2', {}, [ _('Firewall Manager') ]),
 			panes,
 			...(state?.writable ? [] : [ E('p', {}, [ _('Read only. Check permissions and group data.') ]) ]),
-			E('small', {}, [ _('Version 0.5'), ' · ', _('Created with vibe coding.') ])
+			E('small', {}, [ _('Version 0.6'), ' · ', _('Created with vibe coding.') ])
 		]);
 		ui.tabs.initTabGroup(panes.childNodes);
 		return root;
