@@ -32,7 +32,7 @@ tools/lab-vm
 
 Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Der automatische Test verwendet einen eigenen Snapshot auf 127.0.0.1 Port 18082. Das Signierskript ersetzt das Paketabbild durch Umbenennen. Bereits gestartete Gäste behalten ihr bisheriges Abbild.
 
-Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18083](http://127.0.0.1:18083/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-03` beendet `systemctl --user stop firewall-manager-preview-03` den Dienst.
+Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18085](http://127.0.0.1:18085/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview05-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-05` beendet `systemctl --user stop firewall-manager-preview-05` den Dienst.
 
 Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
 
@@ -124,14 +124,49 @@ Beide Stände 0.3-r1 (Bibliothek) und 0.3-r2 (zusätzlich Regelvorschau) wurden 
 - In r2 prüfte Chrome zusätzlich HTTPS für LAN → WAN mit Ziel 192.0.2.10, das Verwerfen des Entwurfs bei Eingabe einer IPv6-Adresse für IPv4 und den Hinweis zur Portweiterleitung.
 - Die Firewall-Prüfsumme blieb vor der Installation, nach der Installation, nach den Seitenaufrufen und nach der Entfernung bei `7ec1d9cd5cf448cf26e1360b9fb23f59f60c40cd40a65da6a7d8a162b61af2c5`. Die Konsole meldete keine offenen Firewalländerungen. Die bekannte Meldung zu `uci/get` während der Anmeldung trat auch ohne App auf. Auf den geprüften Seiten nach der Anmeldung gab es keine JavaScript-Fehler.
 
-Offline sind unter anderem die Entwürfe für HTTPS, SMTP und IMAPS, DHCP-Rollen, die Richtungen INPUT, OUTPUT und FORWARD, Namenskollisionen, IPv6 und ungültige Auswahlen geprüft. Die Abnahme von 0.4 einschließlich Speichern, Gruppen und Teilfehlern steht aus.
+Offline sind unter anderem die Entwürfe für HTTPS, SMTP und IMAPS, DHCP-Rollen, die Richtungen INPUT, OUTPUT und FORWARD, Namenskollisionen, IPv6 und ungültige Auswahlen geprüft. Die folgende Abnahme erweitert diese Prüfungen um Speichern, Gruppen und Teilfehler.
 
-## Separater Integrationstest für den Entwurf von 0.4
+## Abnahme von 0.4-r1
 
-`tools/lab-test --groups` führt zunächst die reguläre Abnahme durch. Erst nach Entfernung beider APKs startet der optionale Modelltest in einer neuen Chrome-Sitzung. Er verwendet die LuCI-Module des Gasts und die Arbeitskopie von `src/`. Dafür legt das Labor in der Wegwerf-VM eine leere UCI-Konfiguration `firewall_manager` an. Beim ersten Versuch verweigerte rpcd auch dem Administrator den Zugriff. Der Test richtet deshalb zusätzlich im Gast eine auf diese Konfiguration begrenzte Lese- und Schreibberechtigung ein und startet rpcd vor der Testanmeldung neu. Ein pro Lauf erzeugter Marker aus der seriellen Konsole und der feste Loopback-Port identifizieren die VM vor den Testaufrufen.
+Nach dem SDK-Build und `tools/lab-sign` den vollständigen Durchlauf mit `tools/lab-test --groups` starten. Ohne diesen Schalter beschränkt sich der VM-Test auf Installation, Bestandsvergleich, Vorschau und Deinstallation. Der frühere 0.3-Test mit einem separat geladenen Prototyp und einer Zusatz-ACL ist ersetzt. Die VM verwendet jetzt den installierten Code und die im APK enthaltenen Rechte.
 
-Der Test stellt die Bestätigung im Browserprogramm nach. Er verwendet ausschließlich synthetische Regeln und die Sitzung des VM-Administrators. Die Regeln bleiben in der Sitzung vorgemerkt. Der Test ruft weder Anwenden noch Zurücksetzen auf. Die Konsole kontrolliert zum Abschluss die unveränderte Firewall-Datei und die VM wird verworfen. Dieser Test prüft keine Schreibberechtigungen des Pakets und keine Persistenz nach einer Neuanmeldung.
+Der Schalter `--groups` ist für den isolierten QEMU-Snapshot bestimmt. Der Test legt darin die synthetischen Zonen dmz und iot an. Er bestätigt die gemeinsame Übernahme der Zonen und der ersten Webgruppe in der Standardansicht von LuCI. Anschließend führt er `fw4 check` aus und startet den Gast innerhalb desselben temporären Snapshots neu. Beim Beenden verwirft QEMU den Snapshot. Die Testsitzungen nach dem Neustart dürfen die gespeicherte Firewall nicht mehr ändern.
 
-Der zweite Durchlauf am 26.12.2026 mit der Gast-ACL endete mit Status 0. Die drei benannten Regeln für HTTP, HTTPS und QUIC erschienen in der richtigen Reihenfolge und mit denselben Kennungen in der Standardtabelle „Traffic Rules“. Der Test änderte Name und Aktivierung von QUIC über die LuCI-UCI-Schnittstelle. Eine vorher erstellte Vorschau wurde verworfen. Nach einem künstlichen Abbruch vor dem zweiten Aufruf einer Sammeländerung erkannte das Modell die erste Änderung. Nach dem Herauslösen von QUIC und Entfernen der übrigen Mitglieder verglich der Test alle erhaltenen Abschnitte mit dem Ausgangszustand vor dem Löschen. Die Prüfsumme der Firewall-Datei blieb gleich.
+Chrome verwendet separate Profile für parallele Sitzungen und die verschiedenen Gruppentests. Die Testaufrufe prüfen den lokalen Port und einen über die serielle Konsole bereitgestellten Marker. Die Tests kombinieren Klicks in der App mit LuCI-UCI-Aufrufen im Browser für externe Änderungen. Unter „Traffic Rules“ prüft der Test die tatsächlich gerenderten Zeilen. Umbenennen, Verschieben, Deaktivieren und Klonen erfolgen über das UCI-Modul dieser Seite. Der Teilfehler wird vor dem zweiten Aufruf absichtlich ausgelöst.
 
-Für die vollständige Abnahme fehlen unter anderem die Integration in das Paket, Bedienung über die sichtbaren Formulare, Tests mit eingeschränkten Konten, dauerhaftes Speichern und erneute Anmeldung, parallele Sitzungen sowie die vollständigen Szenarien aus dem [Lastenheft](requirements.md).
+Die Testumgebung verwendet OpenWrt 25.12.7 x86-64, den oben genannten SDK-Feed und Chrome 159.0.8154.112. Im Referenzklon `49ec4ab98e` unterscheiden sich unter anderem die Behandlung kombinierter Lösch- und Anlagevorgänge in `uci.save()` sowie `uci.apply()`. Der Manager verwendet die einzelnen Methoden des eingebundenen Feeds und die systemweite LuCI-Änderungsansicht.
+
+### Prüfumfang
+
+| Fall | Kontrolle |
+|---|---|
+| A1–A4 | Einzeln ausgewählte Web- und Maildienste, beide DHCP-Rollen, genaue UCI-Protokolle, Quell- und Zielports, erlaubte Endpunkte und Zahl der Zuordnungen. Bei der DHCP-Antwort muss die Vorschau auf die vorhandene Allow-DHCP-Renew hinweisen. |
+| A5, A8 | Portweiterleitungshinweis ohne INPUT-Entwurf, Ablehnung unpassender Familie und leerer Auswahl |
+| A9 | Abbruch vor dem Vormerken, geänderte öffentliche Vorlage nach Neustart und Deinstallation bei bereits vorhandenen Regeln |
+| A11 | Zweites Browserprofil hält eine Vorschau offen, während das erste die Webgruppe anwendet. Der Bestätigungsversuch der älteren Vorschau muss ohne Vormerkung enden. |
+| A12 | Drei Regeln mit TCP 80, TCP 443 und UDP 443, eine Gruppe, unveränderte Zahl allgemeiner Weiterleitungen, Abgleich nach Neustart |
+| A13–A14 | Aktueller Name, Position, Aktivierung, unzugeordnete Kopie, geändertes Ziel, sichtbare Lücke und gesperrte Sammelaktionen |
+| A15 | Fremde Regel mit zusätzlicher Option zwischen den Mitgliedern. Vollständiger Vergleich vor und nach Deaktivieren sowie Auflösen |
+| A16 | Zwischenzeitliche Änderung an den Metadaten, danach simulierter Teilfehler und Prüfung der tatsächlichen Vormerkungen |
+| A17 | Zwei unabhängige Gruppen, fehlende Metadaten und gesondertes Lesekonto |
+| A18 | QUIC herauslösen, übrige Mitglieder löschen und alle erhaltenen Abschnitte vergleichen |
+
+Die VM prüft die gespeicherte Konfiguration und die LuCI-Interaktion. Der Test erzeugt keinen externen Datenverkehr zur Prüfung der Paketfilterwirkung. Die Analyse verdeckter Freigaben und die Simulation aus A6, A7 und A10 gehören zu späteren Meilensteinen.
+
+### Ergebnis vom 26.12.2026
+
+Der vollständige Lauf mit den signierten APKs 0.4-r1 endete mit Status 0. Alle oben aufgeführten Fälle sowie die gemeinsame Änderung der Aktion auf REJECT für zwei von drei Mitgliedern wurden bestanden. Die eingeschränkte Anmeldung hatte nur Leserechte. Bei fehlender Gruppendatei blieben alle zwölf Einzelregeln sichtbar. Die bekannte Meldung zu `uci/get` während der Anmeldung trat auch ohne Installation auf. Die separat geprüften App-Seiten meldeten keine JavaScript-Fehler.
+
+Die SHA-256-Prüfsumme von `/etc/config/firewall` war vor der Installation, nach der Installation und nach dem reinen Seitenaufruf unverändert. Nach dem bestätigten Anwenden und Neustart ergab sie `7eb184a64c13e3c23e1fdba44892dbb8b1d91ae607c63f2d7e6638ada86ceff7`. Dieser Wert blieb bei Vorlagenwechsel, weiteren Sitzungstests und Deinstallation erhalten. Wegen der zufälligen Abschnittskennungen ist bei einem neuen Durchlauf ein anderer Wert nach dem Anwenden zu erwarten.
+
+## Zonenmatrix 0.5-r1 vom 26.12.2026
+
+Die Testumgebung entspricht der Abnahme von 0.4. `tools/lab-test --offline` prüft zusätzlich 31 Pfade in `tests/test_matrix.js`. Die Fälle umfassen unter anderem unterschiedliche globale und lokale Richtlinien, Weiterleitungen, Regeln mit Stern, deaktivierte Abschnitte, globale OUTPUT-Regeln, Familienbeschränkungen, unklare Aktionen, externe Einbindungen und Adressübersetzungen. Die Tests prüfen außerdem die ursprüngliche Regelnummer und unveränderte Eingabedaten.
+
+Chrome prüft mit `tools/lab-test` für die zwei Standardzonen und den Router alle acht auswählbaren Zellen auf Deutsch und Englisch. Der Test wechselt für jede Zelle in den Assistenten und prüft Richtung, Quell- und Zielzone, beibehaltene HTTPS-Auswahl und das Verwerfen alter Entwurfswerte. Die WAN-Eingangsregeln müssen die DHCP-Erneuerung enthalten, LAN → WAN muss die allgemeine Weiterleitung zeigen. Die Diagonale muss den Hinweis auf Layer 2 enthalten.
+
+Die deutsche Ansicht wurde bei 1.050 und 375 Pixeln Breite in Chrome geprüft. Auf dem schmalen Bildschirm bleibt die Dokumentbreite bei 375 Pixeln. Matrix und Detailtabelle haben jeweils einen eigenen horizontalen Scrollbereich.
+
+Die erste Ausführung der erweiterten Abnahme endete nach den beiden Sprachtests vor dem Gastneustart mit Signal 15. Die Ursache ist ungeklärt. Der erneute Lauf in einem separaten Benutzerdienst verwendete einen frischen QEMU-Snapshot. Nach dem bestätigten Anwenden und Neustart klassifizierte die Matrix LAN → DMZ als eingeschränkt. Sie zeigte genau HTTP, HTTPS und QUIC mit denselben Kennungen und in derselben Reihenfolge wie die Standardansicht. Eine zusätzliche allgemeine Weiterleitung gab es nicht.
+
+Die Wiederholung von `tools/lab-test --groups` endete mit „VM-Abnahme bestanden“. Einschließlich der Gruppentests, der Anmeldung mit Leserechten und der fehlenden Metadaten bestanden alle Prüfungen. Die Firewall-Prüfsumme nach dem Neustart blieb bis einschließlich Deinstallation gleich. Der [WR3000-Build](wr3000.md) enthält 154 Pakete.

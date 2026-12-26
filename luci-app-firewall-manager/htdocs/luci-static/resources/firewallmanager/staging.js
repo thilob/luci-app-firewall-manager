@@ -24,6 +24,8 @@ function review(draft) {
 		used = true;
 
 		const current = await session.read();
+		if (current.writable === false)
+			throw new Error("read-only");
 		const changes = groups.differences(draft, current);
 		if (changes.length)
 			return { status: 'stale', changes, current };

@@ -62,7 +62,7 @@ assert(output.map(r => r.options.proto + r.options.dest_port).join() === 'tcp80,
 assert(snapshot === JSON.stringify([sections, items]), 'Mutated input');
 print('Regelentwürfe und Ablehnungsfälle OK');
 
-const model = new Function('baseclass', readFile('src/groups.js'))({ extend: obj => obj });
+const model = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 let seed = 0;
 const random = { getRandomValues: bytes => bytes.fill(++seed) };
 const reserved = 'fm_r_' + '01'.repeat(16);

@@ -1,6 +1,7 @@
 'use strict';
 'require baseclass';
 'require validation';
+'require firewallmanager.editor as editor';
 
 function zones(sections) {
 	const names = sections.filter(s => s['.type'] === 'zone').map(s => s.name);
@@ -14,6 +15,9 @@ function plan(sections, items, form) {
 	const rules = sections.filter(s => s['.type'] === 'rule');
 	const names = new Set(rules.map(s => s.name));
 	const result = [];
+	const prefix = (form.prefix || '').trim();
+	if (prefix.length > 48 || /['"\\\x00-\x1f\x7f]/.test(prefix))
+		throw new Error(_('Use a name of up to 48 characters without quotes or backslashes.'));
 	const warnings = new Set();
 
 	if (!items.length)
@@ -53,7 +57,7 @@ function plan(sections, items, form) {
 				throw new Error(_('Check the DHCP role, message type and direction. Relay is unsupported.'));
 		}
 
-		const stem = [ 'FM', common.src || 'router', common.dest || 'router', service.id ].join('-');
+		const stem = prefix ? (items.length === 1 ? prefix : prefix + '-' + service.id) : [ 'FM', common.src || 'router', common.dest || 'router', service.id ].join('-');
 		let name = stem;
 		for (let n = 2; names.has(name); n++)
 			name = stem + '-' + n;
@@ -95,7 +99,8 @@ function describe(rule) {
 return baseclass.extend({
 	plan,
 
-	render(sections, chosen) {
+	render(state, chosen) {
+		const sections = state?.sections;
 		if (!sections)
 			return { node: E('p', {}, [ _('Preview requires firewall read access.') ]), invalidate() {} };
 
@@ -110,7 +115,9 @@ return baseclass.extend({
 			fields[key] = options ? E('select', attrs, [
 				E('option', { value: '' }, [ '—' ]),
 				...options.map(([value, name]) => E('option', { value }, [ name ]))
-			]) : E('input', { ...attrs, type: 'text', maxlength: '45', placeholder: _('All addresses') });
+			]) : E('input', { ...attrs, type: 'text', maxlength: key === 'group' ? '80' : key === 'prefix' ? '48' : '45',
+				placeholder: key === 'group' ? _('Required for multiple services') :
+					key === 'prefix' ? _('Automatic') : _('All addresses') });
 			fields[key].addEventListener(options ? 'change' : 'input', invalidate);
 			rows[key] = E('div', { 'class': 'cbi-value' }, [
 				E('label', { 'class': 'cbi-value-title', 'for': attrs.id }, [ label ]),
@@ -122,6 +129,7 @@ return baseclass.extend({
 		function invalidate() {
 			output.replaceChildren();
 			button.disabled = !chosen.size;
+			rows.group.hidden = chosen.size < 2;
 			rows.src.hidden = fields.direction.value === 'output';
 			rows.dest.hidden = fields.direction.value === 'input';
 			rows.role.hidden = !Array.from(chosen.values()).some(i => /^dhcp[46]-/.test(i.template.id));
@@ -134,7 +142,8 @@ return baseclass.extend({
 				output.replaceChildren(
 					E('h4', {}, [ form.direction.toUpperCase(), ' · ', _('Draft only. Reload to refresh the inventory.') ]),
 					...draft.warnings.map(text => E('p', { 'class': 'alert-message warning' }, [ text ])),
-					...draft.rules.map(describe)
+					...draft.rules.map(describe),
+					...(state.writable ? [ editor.create(state, draft, form.group) ] : [])
 				);
 			}
 			catch (error) {
@@ -145,6 +154,8 @@ return baseclass.extend({
 		const options = zones(sections).map(name => [ name, name ]);
 		const node = E('details', { 'id': 'fm-draft' }, [
 			E('summary', {}, [ _('Rule preview') ]),
+			field('group', _('Group name')),
+			field('prefix', _('Rule name or prefix')),
 			field('direction', _('Direction'), [
 				[ 'input', _('Zone to router (INPUT)') ], [ 'output', _('Router to zone (OUTPUT)') ],
 				[ 'forward', _('Zone to zone (FORWARD)') ], [ 'dnat', _('Public router address to internal server') ]
@@ -156,6 +167,24 @@ return baseclass.extend({
 			field('target', _('Action'), [ 'ACCEPT', 'REJECT', 'DROP' ].map(t => [ t, t ])),
 			button, output
 		]);
-		return { node, invalidate };
+		return {
+			node, invalidate,
+			select({ direction, src, dest }) {
+				if (fields.direction.value !== direction || fields.src.value !== (src ?? '') ||
+				    fields.dest.value !== (dest ?? '')) {
+					for (const key of [ 'src_ip', 'dest_ip', 'target', 'role' ])
+						fields[key].value = '';
+				}
+				fields.direction.value = direction;
+				fields.src.value = src ?? '';
+				fields.dest.value = dest ?? '';
+				node.open = true;
+				invalidate();
+			},
+			open() {
+				node.open = true;
+				fields.direction.focus();
+			}
+		};
 	}
 });

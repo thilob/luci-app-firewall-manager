@@ -1,5 +1,5 @@
 'use strict';
-const { resolve, snapshot } = new Function('baseclass', readFile('src/groups.js'))({ extend: obj => obj });
+const { resolve, snapshot } = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 
 function check(value, message) {
 	if (!value)
@@ -43,7 +43,7 @@ for (const change of [{ '.anonymous': true }, { target: 'SNAT' }, { '.type': 're
 check(snapshot(web, [group], {}) === state, 'Mutated fixture');
 print('Gruppenabgleich und Vergleich von Momentaufnahmen OK');
 
-const model = new Function('baseclass', readFile('src/groups.js'))({ extend: obj => obj });
+const model = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 const base = { sections, metadata: [group], changes: { network: [['set', 'lan', 'mtu', '1500']] } };
 const gid = group['.name'];
 const plan = (action, selected, current = base) => model.prepare(current, gid, action, selected);
@@ -82,3 +82,10 @@ for (const [action, selection, input] of [
 	check(blocked, 'Unsafe operation ' + action);
 }
 print('Gruppenaktionen und veraltete Vorschau OK');
+const edit = model.prepare(base, gid, 'target', [id(0), id(2)], 'REJECT');
+check(edit.operations.length === 2 && edit.operations.every(op =>
+	JSON.stringify(op.values) === '{"target":"REJECT"}'), 'Shared target edit');
+let invalid = false;
+try { model.prepare(base, gid, 'target', [id(0)], 'DNAT'); }
+catch (error) { invalid = error.message === 'invalid-target'; }
+check(invalid, 'Unsupported target blocked');

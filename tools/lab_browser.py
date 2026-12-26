@@ -23,7 +23,7 @@ def wait(check, timeout=45):
 
 
 @contextmanager
-def chrome():
+def chrome(username="root"):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         proc = subprocess.Popen([
             "google-chrome-stable", "--headless", "--no-first-run",
@@ -39,7 +39,7 @@ def chrome():
             connection = create_connection(target["webSocketDebuggerUrl"], suppress_origin=True, timeout=30)
             try:
                 browser = Browser(connection)
-                browser.login()
+                browser.login(username)
                 yield browser
             finally:
                 connection.close()
@@ -79,9 +79,10 @@ class Browser:
             raise RuntimeError(result["exceptionDetails"]["text"])
         return result["result"].get("value")
 
-    def login(self):
+    def login(self, username):
         self.call("Page.navigate", url=BASE + "firewall/zones")
         wait(lambda: self.js("document.readyState === 'complete' && !!document.querySelector('[name=luci_password]')"))
+        self.js(f"document.querySelector('[name=luci_username]').value = {json.dumps(username)}")
         self.js("document.querySelector('[name=luci_password]').form.submit()")
         wait(lambda: self.js("!!document.querySelector('#view .cbi-map')"))
         if self.errors:
@@ -223,3 +224,46 @@ class Browser:
         if self.js(selection) or self.errors:
             raise RuntimeError(f"Bibliotheksfehler {self.errors}")
         print("Dienstbibliothek OK", lang)
+
+    def matrix(self, lang):
+        paths = self.js("""(() => {
+            const tab = key => document.querySelector('li[data-tab="' + key + '"] a').click();
+            const field = key => document.getElementById('fm-' + key);
+            tab('library');
+            document.querySelector('#fm-library input[value="web/https"]').click();
+            tab('matrix');
+            const cells = Array.from(document.querySelectorAll('#fm-matrix button[data-status]'));
+            return cells.map(button => {
+                const {src, dest, status} = button.dataset;
+                tab('matrix');
+                button.click();
+                const detail = field('path').innerText;
+                const refs = Array.from(field('path').querySelectorAll('tr[data-sid]'), row => row.dataset.sid);
+                field('open-wizard').click();
+                const direction = field('direction').value;
+                const ok = button.getAttribute('aria-pressed') === 'true' &&
+                    field('src').value === src && field('dest').value === dest &&
+                    field('draft').open && field('direction').offsetWidth > 0 &&
+                    field('library').querySelectorAll('input:checked').length === 1 &&
+                    !field('target').value && !field('dest_ip').value && !field('result').textContent;
+                field('target').value = 'ACCEPT';
+                field('dest_ip').value = '192.0.2.1';
+                return {src, dest, status, direction, ok, detail, refs};
+            });
+        })()""")
+        if len(paths) != 8:
+            raise RuntimeError("Matrixachsen fehlen")
+        for path in paths:
+            src, dest = path["src"], path["dest"]
+            direction = "output" if not src else "input" if not dest else "forward"
+            if not path["ok"] or path["direction"] != direction or direction.upper() not in path["detail"]:
+                raise RuntimeError(f"Pfadübergabe {path}")
+            if src == dest and ("Layer 2" if lang == "de" else "layer 2") not in path["detail"]:
+                raise RuntimeError(f"Diagonale {path}")
+            if src == "lan" and dest == "wan" and (path["status"] != "allow" or len(path["refs"]) != 1):
+                raise RuntimeError(f"Weiterleitung {path}")
+            if src == "wan" and not dest and "Allow-DHCP-Renew" not in path["detail"]:
+                raise RuntimeError(f"INPUT {path}")
+        if self.errors:
+            raise RuntimeError(self.errors)
+        print("Zonenmatrix und Pfadübergabe OK", lang, len(paths))

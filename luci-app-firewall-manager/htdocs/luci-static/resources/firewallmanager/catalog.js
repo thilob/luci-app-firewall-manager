@@ -47,7 +47,7 @@ return baseclass.extend({
 		}).catch(() => null);
 	},
 
-	render(items, sections) {
+	render(items, state, register) {
 		if (!items?.length)
 			return E('p', { 'role': 'alert' }, [ _('The service library is unavailable.') ]);
 
@@ -59,7 +59,9 @@ return baseclass.extend({
 		const selection = E('ul', { 'id': 'fm-selection' });
 		const clear = E('button', { 'type': 'button', 'class': 'btn' }, [ _('Clear selection') ]);
 		const chosen = new Map();
-		const draft = preview.render(sections, chosen);
+		const draft = preview.render(state, chosen);
+		if (state)
+			register(draft);
 		const headings = [ _('Service'), _('Template'), _('Protocol'), _('Source port'),
 			_('Destination port'), _('IP family'), _('Direction') ];
 
@@ -112,7 +114,7 @@ return baseclass.extend({
 
 		return E('section', { 'id': 'fm-library' }, [
 			E('p', { 'class': 'cbi-map-descr' }, [
-				_('Selection is local to this page. No firewall rules are created.')
+				_('Select services, preview the rules and review changes before staging.')
 			]),
 			E('label', { 'for': 'fm-search' }, [ _('Search by service, protocol or port') ]), ' ', input,
 			count, selection, clear, draft.node,

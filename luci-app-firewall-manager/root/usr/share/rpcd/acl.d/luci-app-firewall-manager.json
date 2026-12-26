@@ -1,8 +1,12 @@
 {
 	"luci-app-firewall-manager": {
-		"description": "Read the firewall configuration",
-		"read": {
-			"uci": [ "firewall" ]
-		}
+		"description": "Manage firewall rules",
+		"read": { "uci": [ "firewall" ] },
+		"write": { "uci": [ "firewall" ] }
+	},
+	"luci-app-firewall-manager-groups": {
+		"description": "Manage firewall rule groups",
+		"read": { "uci": [ "firewall_manager" ] },
+		"write": { "uci": [ "firewall_manager" ] }
 	}
 }

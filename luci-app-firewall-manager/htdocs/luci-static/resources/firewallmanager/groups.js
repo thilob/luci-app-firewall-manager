@@ -1,7 +1,6 @@
 'use strict';
 'require baseclass';
 
-// Pure draft model for 0.4. No access to UCI, no writes.
 function enabled(rule) {
 	if ([ '1', 'true', 'yes', 'on' ].includes(rule.enabled ?? '1'))
 		return true;
@@ -112,7 +111,7 @@ function freezeCopy(value) {
 	return copy;
 }
 
-function prepare(state, id, action, selected) {
+function prepare(state, id, action, selected, target) {
 	const baseline = fingerprint(state);
 	const summary = resolve(state.sections, state.metadata).groups.find(group => group.id === id);
 	if (!summary || summary.issues.some(issue => issue.reason === 'identity'))
@@ -134,13 +133,17 @@ function prepare(state, id, action, selected) {
 			throw new Error('invalid-selection');
 		if (summary.issues.length && action !== 'detach')
 			throw new Error('unresolved-group');
-		if (![ 'enable', 'disable', 'detach', 'delete' ].includes(action))
+		if (action === 'target' && ![ 'ACCEPT', 'REJECT', 'DROP' ].includes(target))
+			throw new Error('invalid-target');
+		if (![ 'enable', 'disable', 'detach', 'delete', 'target' ].includes(action))
 			throw new Error('invalid-action');
 		for (const { rule, active, position } of summary.members) {
 			const sid = rule['.name'];
 			if (!ids.has(sid))
 				continue;
 			const step = { config: 'firewall', id: sid, before: rule, position };
+			if (action === 'target' && rule.target !== target)
+				operations.push({ ...step, kind: 'set', values: { target } });
 			if (action === 'delete')
 				operations.push({ ...step, kind: 'remove' });
 			if ((action === 'enable' || action === 'disable') && active !== (action === 'enable'))

@@ -1,8 +1,10 @@
 'use strict';
 'require view';
-'require uci';
+'require firewallmanager.session as session';
+'require firewallmanager.editor as editor';
 'require ui';
 'require firewallmanager.catalog as library';
+'require firewallmanager.matrix as matrix';
 
 function value(v) {
 	return (Array.isArray(v) ? v.join(', ') : v) || '—';
@@ -66,26 +68,48 @@ function endpoint(zone, ip, port) {
 
 return view.extend({
 	load() {
-		const inventory = uci.load('firewall').then(() => Promise.all([
-			uci.sections('firewall'),
-			uci.changes().then(changes => changes.firewall || []).catch(() => null)
-		])).catch(() => null);
-		return Promise.all([ inventory, library.loadCatalog() ]);
+		return Promise.all([ session.read().catch(() => null), library.loadCatalog() ]);
 	},
 
-	render([data, items]) {
+	render([state, items]) {
+		const data = state && [ state.sections, state.changes ? state.changes.firewall || [] : null ];
 		const inventory = data == null ? [ E('p', { 'role': 'alert' }, [
 			_('Cannot read the firewall configuration. Check your permissions and the UCI configuration.')
 		]) ] : this.inventory(data[0], data[1]);
 
+		let wizard;
+		const catalog = library.render(items, state, api => { wizard = api; });
+		const choose = info => {
+			if (!wizard)
+				return null;
+			wizard.select(info);
+			return () => {
+				root.querySelector('li[data-tab="library"] a').click();
+				wizard.open();
+			};
+		};
+		const matrixDetails = rows => {
+			const pending = new Set((data[1] || []).map(change => change[1]));
+			const sections = rows.map(r => r.section);
+			const positions = new Map(rows.map(r => [ r.section, r.position ]));
+			return [ table('path-items', _('Matching sections'),
+				[ '#', _('Type'), _('Name'), _('Protocol'), _('Source port'), _('Destination port'), _('Action') ],
+				sections, s => [
+					String(positions.get(s) || '—'), s['.type'], s.name || s['.name'], value(s.proto),
+					value(s.src_port), value(s.dest_port), s['.type'] === 'forwarding' ? 'ACCEPT' : value(s.target)
+				], pending) ];
+		};
 		const panes = E('div', {}, [
 			E('div', { 'data-tab': 'inventory', 'data-tab-title': _('Inventory'), 'data-tab-active': 'true' }, inventory),
-			E('div', { 'data-tab': 'library', 'data-tab-title': _('Service library') }, [ library.render(items, data?.[0]) ])
+			E('div', { 'data-tab': 'matrix', 'data-tab-title': _('Zone matrix') }, [ matrix.render(state, choose, matrixDetails) ]),
+			E('div', { 'data-tab': 'library', 'data-tab-title': _('Service library') }, [ catalog ]),
+			E('div', { 'data-tab': 'groups', 'data-tab-title': _('Rule groups') }, [ editor.render(state) ])
 		]);
 		const root = E('div', {}, [
 			E('h2', {}, [ _('Firewall Manager') ]),
 			panes,
-			E('small', {}, [ _('Version 0.3'), ' · ', _('Created with vibe coding.') ])
+			...(state?.writable ? [] : [ E('p', {}, [ _('Read only. Check permissions and group data.') ]) ]),
+			E('small', {}, [ _('Version 0.5'), ' · ', _('Created with vibe coding.') ])
 		]);
 		ui.tabs.initTabGroup(panes.childNodes);
 		return root;

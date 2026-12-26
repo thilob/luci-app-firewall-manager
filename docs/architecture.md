@@ -33,7 +33,33 @@ Die Statusspalte zeigt die Aktivierung laut Konfiguration und zusätzlich sichtb
 
 Die Vorschau akzeptiert einzelne Hostadressen bei expliziter IP-Familie. Bei IPv4 + IPv6 bleiben beide Adressfelder leer. Die Position zählt alle UCI-Regeln. Die Suche nach möglichen Überschneidungen vergleicht aktive Regeln nach Richtung, Zonen, Familie, Protokoll und einzeln angegebenem Zielport. Adressen, Quellports, Portbereiche, zusätzliche Bedingungen und die tatsächliche Kettenauswertung sind dabei offen. Ein Hinweis beweist keine Deckung. Auch ohne Hinweis kann eine andere Regel relevant sein.
 
-Für 0.4 liegt das reine Vergleichsmodell in `src/groups.js` außerhalb des Pakets. Es ordnet benannte Mitglieder anhand expliziter Verweise zu, meldet unklare Gruppen und lässt deren Regeln in der Einzelansicht. Die Momentaufnahme erhält die Reihenfolge von Abschnitten und Listen, einschließlich unbekannter Optionen und übergebener Vormerkungen. Das Modell hat keinen UCI-Zugriff. Frisches Einlesen, Bestätigung und Behandlung von Teilfehlern gehören zum noch offenen Speichervorgang.
+Ab 0.4 lädt `firewallmanager/session.js` beide Konfigurationen und die Vormerkungen direkt über das LuCI-Modul `uci`. `editor.js` stellt Gruppen und die explizite Bestätigung dar. Der Zugriff auf die zwei Konfigurationen ist in getrennten rpcd-Gruppen definiert. Die Prüfung per `session.access` orientiert sich am [LuCI-Formularmodell](https://github.com/openwrt/luci/blob/4574ce50db23612dffab7edd4ea2c3ac4bdc72c6/modules/luci-base/htdocs/luci-static/resources/form.js). Das Paket fordert keine eigenen Shell-, Datei- oder Dienstrechte an. Ohne vollständige Schreibrechte auf beide Konfigurationen und die nötigen UCI-Methoden bietet die Oberfläche nur die Vorschau an.
+
+## Zonenmatrix in 0.5
+
+`firewallmanager/matrix.js` arbeitet auf den bereits eingelesenen UCI-Abschnitten der Sitzung. Die Matrix benötigt keine zusätzlichen Berechtigungen. Sie bildet die benannten Zonen in UCI-Reihenfolge und eine lokale Routerposition ab. Router → Router beschreibt lokalen Verkehr und öffnet keinen Regelentwurf.
+
+| Pfad | Rückfall ohne zutreffende Ausnahme |
+|---|---|
+| Zone → Router | INPUT der Quellzone |
+| Router → Zone | OUTPUT der Zielzone |
+| Zone → dieselbe Zone | FORWARD der Zone für gerouteten Verkehr |
+| Zone → andere Zone | Globale FORWARD-Richtlinie |
+
+Fehlende Zonenrichtlinien erben den Systemstandard. Fehlt auch dieser, gilt DROP. Die Zuordnung folgt den Ketten im [fw4-Template des Zielstands](https://github.com/openwrt/firewall4/blob/b6e5157527d361f99ad52eaa6da273cb0f2dfd59/root/usr/share/firewall4/templates/ruleset.uc) und der [Verarbeitung von Zonen und Regeln](https://github.com/openwrt/firewall4/blob/b6e5157527d361f99ad52eaa6da273cb0f2dfd59/root/usr/share/ucode/fw4.uc). Der lokale Referenzklon `59a9db8` unterscheidet sich unter anderem bei den Zonenstandards. Maßgeblich ist der im SDK verwendete Stand.
+
+| Anzeige | Einschätzung |
+|---|---|
+| Allgemein erlaubt | Die berücksichtigten Entscheidungen erlauben den Pfad. Eine aktive allgemeine Weiterleitung kann ihn gegenüber dem Rückfall öffnen. |
+| Eingeschränkt | Die Matrix erkennt sowohl erlaubende als auch sperrende Entscheidungen, etwa eine Dienstfreigabe bei ansonsten gesperrtem Pfad. |
+| Gesperrt | Die berücksichtigten Entscheidungen führen zu DROP oder REJECT. |
+| Unklar | Beispielsweise externe Einbindungen, relevante Adressübersetzungen, eingeschränkte Zonenfamilien oder unbekannte Aktionen erfordern weitere Prüfung. |
+
+`*` erfasst alle Zonen der jeweiligen Seite. Eine Verkehrsregel ohne beide Zonen gehört zum globalen OUTPUT. Die Matrix berücksichtigt globale vor zonenspezifischen Filterregeln. Eine einfache, bedingungslose Entscheidung kann die Betrachtung beenden. Deaktivierte Einträge bleiben in den Details sichtbar und zählen bei der Bewertung nicht mit. Die Regelnummer bezieht sich auf die vollständige Regelliste. Die Detailtabelle behält die UCI-Reihenfolge bei.
+
+Diese Einschätzung für neue Verbindungen ist bewusst grob. Sie löst weder komplexe Überschneidungen noch Routing, Verbindungszustände, dynamische Regeln oder externe nftables-Ketten auf. „Eingeschränkt“ kann auch bei verdeckten Regeln erscheinen. Eine spätere Paketprüfung muss konkrete Adressen, Protokolle und weitere Bedingungen einbeziehen.
+
+Die gewählte Zelle übergibt die Richtung und Zonen an die vorhandene Vorschau. Ein Pfadwechsel entfernt potenziell unpassende Adressen, DHCP-Rolle und Aktion. Der Assistent verwirft die alte Vorschau, behält die Dienste und prüft beim nächsten Entwurf die Kompatibilität. Bei nicht eindeutigen Zonennamen ist die Übergabe gesperrt.
 
 ## Vertrag zwischen UI und Generator
 
@@ -65,13 +91,13 @@ Für DHCP die Rolle des Routers abfragen. Als Server empfängt er Anfragen und s
 
 ## Regelgruppen und Standard-LuCI
 
-Geplant ab 0.4. Eine Freigabe kann mehrere Dienste zusammenfassen. Für jeden ausgewählten Dienst entsteht genau eine reguläre `config rule` in `/etc/config/firewall`. Beide Oberflächen arbeiten mit denselben Regeln. Ausschließlich die Firewallkonfiguration bestimmt die Wirkung. Eine Gruppe erzeugt weder eine zusätzliche Regel noch eine Zonenweiterleitung.
+Seit 0.4. Eine Freigabe kann mehrere Dienste zusammenfassen. Für jeden ausgewählten Dienst entsteht genau eine reguläre `config rule` in `/etc/config/firewall`. Beide Oberflächen arbeiten mit denselben Regeln. Ausschließlich die Firewallkonfiguration bestimmt die Wirkung. Eine Gruppe erzeugt weder eine zusätzliche Regel noch eine Zonenweiterleitung.
 
 Für „Webserver DMZ“ wählt der Benutzer HTTP, HTTPS und QUIC. Der Manager zeigt eine aufklappbare Gruppe mit drei Mitgliedern. Unter „Traffic Rules“ stehen drei einzeln bearbeitbare Zeilen. Deaktiviert der Benutzer dort QUIC, zeigt der Manager nach dem Neuladen „2 von 3 aktiviert“. TCP 443 und UDP 443 bleiben eigenständige Dienste. Die Anzeige beschreibt den Konfigurationszustand der Regeln. Ob ein Paket durchkommt, erfordert die separate Pfadauswertung.
 
 ### Identität und Speicherung
 
-- Für neue Gruppenmitglieder erzeugt der Manager mit `uci.add('firewall', 'rule', sid)` einen benannten Abschnitt. Die Kennung besteht aus `fm_r_` und 32 zufälligen Hexziffern aus dem Browser-Zufallsgenerator. Kollisionen mit allen vorhandenen und vorgemerkten Abschnitten vorab prüfen. Der sichtbare Regelname bleibt frei änderbar.
+- Für neue Gruppenmitglieder erzeugt der Manager mit `uci.callAdd('firewall', 'rule', sid, values)` einen benannten Abschnitt. Die Kennung besteht aus `fm_r_` und 32 zufälligen Hexziffern aus dem Browser-Zufallsgenerator. Kollisionen mit allen vorhandenen und vorgemerkten Abschnitten vorab prüfen. Der sichtbare Regelname bleibt frei änderbar.
 - Die geschützte UCI-Konfiguration `/etc/config/firewall_manager` enthält je Gruppe einen Abschnitt vom Typ `group` mit eigener stabiler ID, Anzeigename und einer Liste von Regelkennungen. Vorlagen-ID und Version sind optionale Herkunftsangaben. Keine Adress-, Port- oder Aktionswerte als zweite Regeldefinition speichern. Keine eigenen Optionen an fw4-Regeln anhängen.
 - Die Gruppen-ID bezeichnet eine konkrete Freigabe. Zwei Anwendungen derselben Vorlage ergeben unabhängige Gruppen. Bei einem einzelnen Dienst genügt eine Einzelregel. Bestehende Regeln außerhalb der Gruppe bleiben unberührt. Keine automatische Zuordnung anhand von Präfix, Name, Reihenfolge, Port, Ähnlichkeit oder temporärer ID eines anonymen Abschnitts.
 - Bis 0.3 bleibt der Zugriff lesend. Ab 0.4 die UCI-Rechte für die Zuordnung getrennt prüfen. Fehlen Leserechte oder Metadaten, bleibt die zulässige Einzelansicht verfügbar. Ohne die erforderlichen Schreibrechte keine Gruppenänderung vormerken. Eine Deinstallation darf keine Firewallabschnitte löschen, umbenennen oder umsortieren.
@@ -128,12 +154,12 @@ Bewahre UCI-Abschnitts-ID, Reihenfolge, Aktivierung und unbekannte Optionen. Erz
 
 Bei abweichenden Versionen die lokalen Quellen für das gewählte Ziel auswerten.
 
-## Testmodell für 0.4
+## Vormerken in 0.4
 
-Die Dateien unter `src/` werden in 0.3 nicht in das APK übernommen. Die Gruppenlogik übernimmt die Optionen eines geprüften Entwurfs als unabhängige Kopie. Sie vergibt zufällige Abschnittskennungen mit 16 Bytes aus `crypto.getRandomValues` und berücksichtigt auch Vormerkungen und Umbenennungen. Ein Dienst ergibt eine Einzelregel. Bei mehreren Diensten folgt die Zuordnung als letzter Schritt.
+Das Paket enthält die Module `groups.js` und `staging.js` unter `firewallmanager/`. Die Gruppenlogik übernimmt die Optionen eines geprüften Entwurfs als unabhängige Kopie. Sie vergibt zufällige Abschnittskennungen mit 16 Bytes aus `crypto.getRandomValues` und berücksichtigt auch Vormerkungen und Umbenennungen. Ein Dienst ergibt eine Einzelregel. Bei mehreren Diensten folgt die Zuordnung als letzter Schritt.
 
-`groups.prepare` berechnet für Aktivieren und Deaktivieren ausschließlich Änderungen an `enabled`. Beim Herauslösen verbleibt die Regel in der Firewall. Beim Auflösen entfällt nur die Gruppe. Eine ausdrückliche Löschvorschau enthält jede zu entfernende Regel mit Position und bisherigen Optionen. Ist kein Verweis mehr übrig, entfällt auch der Gruppenabschnitt. Bei unklaren Mitgliedern sind Aktionen an der Firewall gesperrt.
+`groups.prepare` berechnet für Aktivieren und Deaktivieren ausschließlich Änderungen an `enabled`. Die gemeinsame Änderung der Aktion setzt ausschließlich `target` auf ACCEPT, DROP oder REJECT. Beim Herauslösen verbleibt die Regel in der Firewall. Beim Auflösen entfällt nur die Gruppe. Eine ausdrückliche Löschvorschau enthält jede zu entfernende Regel mit Position und bisherigen Optionen. Ist kein Verweis mehr übrig, entfällt auch der Gruppenabschnitt. Bei unklaren Mitgliedern sind Aktionen an der Firewall gesperrt.
 
-`staging.review` bindet eine einmalige Bestätigung an den unveränderlichen Entwurf. Die Testanbindung liest die Sitzung vor dem ersten Schritt frisch ein. Änderungen am Ausgangsstand führen zu einem Vergleich mit alten und neuen Werten. Beim ersten Fehler stoppt die Folge. Der anschließende Lesezugriff prüft den tatsächlichen Stand, auch wenn eine Antwort verloren ging. Schlägt das Lesen fehl, ist das Ergebnis unbekannt. Zwischen Prüfung und einzelnem Aufruf bleibt ein Zeitfenster für weitere Änderungen.
+`staging.review` bindet eine einmalige Bestätigung an den unveränderlichen Entwurf. Der Manager liest die Sitzung vor dem ersten Schritt frisch ein. Änderungen am Ausgangsstand führen zu einem Vergleich mit alten und neuen Werten. Beim ersten Fehler stoppt die Folge. Der anschließende Lesezugriff prüft den tatsächlichen Stand, auch wenn eine Antwort verloren ging. Schlägt das Lesen fehl, ist das Ergebnis unbekannt. Zwischen Prüfung und einzelnem Aufruf bleibt ein Zeitfenster für weitere Änderungen.
 
-Die Testanbindung verwendet die einzelnen Methoden aus LuCIs `uci.js`. Im geprüften Feed sammelt `uci.save()` mehrere Aufrufe, bevor es auf ihre Ergebnisse wartet. Für die Fehlerprüfung müssen die Testschritte nacheinander laufen. Die spätere Bedienoberfläche benötigt zusätzlich Berechtigungsprüfung, explizite Bestätigung durch den Benutzer und Anzeige aller Vormerkungen. Das Testmodell enthält keinen Aufruf zum Anwenden oder Zurücksetzen.
+Der Manager verwendet die einzelnen Methoden aus LuCIs `uci.js`. Im geprüften Feed sammelt `uci.save()` mehrere Aufrufe, bevor es auf ihre Ergebnisse wartet. Deshalb ruft der Manager die UCI-Methoden nacheinander auf. Der Ergebnisdialog zeigt die offenen Firewalländerungen und führt zur systemweiten Änderungsansicht von LuCI. Nur dort kann der Benutzer die Änderungen anwenden oder zurücksetzen.

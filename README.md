@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Version 0.3 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Ansicht ist schreibgeschützt. Sie zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Version 0.5 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -10,17 +10,34 @@ Version 0.3 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall 
 2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
 3. Für den Paketbau und die VM-Tests das [Labor einrichten](docs/labor.md).
 
+## Zonenmatrix
+
+Die **Zonenmatrix** zeigt die Quelle in der Zeile und das Ziel in der Spalte. **Dieser Router** steht als Ziel für INPUT und als Quelle für OUTPUT. Zwischen zwei Zonen gilt FORWARD. Die Diagonale bewertet nur gerouteten Verkehr innerhalb derselben Zone. Lokale Geräte im selben Layer-2-Netz können direkt kommunizieren.
+
+Eine Zelle auswählen, um die zugehörigen Regeln, Weiterleitungen und die Rückfallrichtlinie zu sehen. **Regelassistent öffnen** führt mit dieser Richtung in die Dienstbibliothek. Ein Pfadwechsel leert Adressen, Aktion und DHCP-Rolle im lokalen Entwurf. Die Dienstauswahl bleibt erhalten. Der Klick legt keine Regel an.
+
+Die Farben und Beschriftungen beschreiben die [Konfiguration für neue Verbindungen](docs/architecture.md#zonenmatrix-in-05). Die Matrix kann weder tatsächliche Erreichbarkeit noch die Wirkung externer Filter garantieren.
+
 ## Dienste und Regelvorschau
 
 Im Reiter **Dienstbibliothek** lassen sich 21 Dienste aus elf Vorlagen einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
 
 Unter **Regelvorschau** Richtung, Zonen, IP-Familie und Aktion wählen. Optional einzelne Hostadressen eintragen. Das Ergebnis zeigt je Dienst einen UCI-Entwurf mit Position und möglichen Überschneidungen. Der Entwurf bleibt im Browser und verschwindet beim Neuladen. In **Traffic Rules** ändert sich damit noch nichts.
 
-## Geplanter Ablauf
+## Regeln und Gruppen bearbeiten
 
-In der Matrix **LAN → DMZ** wählen, die Vorlage **Webserver** öffnen, nur HTTPS markieren und den Zielhost 192.168.40.10 angeben. Die Vorschau zeigt eine neue TCP-Verbindung auf Port 443 sowie die passende FORWARD-Regel. Eine zusätzliche allgemeine Weiterleitung LAN → DMZ wäre zu weitreichend.
+1. Für mehrere Dienste einen Gruppennamen eingeben. Ein optionaler Regelname dient bei mehreren Diensten als Präfix. Bei einer Namenskollision ergänzt der Manager eine Nummer.
+2. **Regeln anzeigen** und **Änderungen prüfen** öffnen. Erst **Bestätigen und vormerken** legt die angezeigten Änderungen in der LuCI-Sitzung ab.
+3. Über **Alle LuCI-Änderungen prüfen** sämtliche offenen Änderungen prüfen. **Speichern und Anwenden** in LuCI betrifft auch Vormerkungen anderer Seiten derselben Sitzung.
+4. Unter **Regelgruppen** Mitglieder auswählen. Aktivieren, Deaktivieren und **Aktion ändern** betreffen die Auswahl. Herauslösen und Auflösen lassen Firewallregeln bestehen. Das gesonderte Löschen entfernt die bestätigten Regeln.
 
-Ab 0.4 soll der Manager mehrere ausgewählte Dienste als [Regelgruppe](docs/architecture.md#regelgruppen-und-standard-luci) anzeigen. In LuCI unter **Netzwerk → Firewall → Traffic Rules** bleibt jeder Dienst eine einzeln bearbeitbare Regel. Wer dort eine Regel ändert, sieht den neuen Stand nach dem Neuladen auch im Manager.
+Bei veraltetem Bestand neu laden und die Vorschau wiederholen. Nach Teilfehlern die tatsächlichen Vormerkungen überprüfen. Ohne vollständige Berechtigung bleibt die Ansicht lesend.
+
+## Beispiel
+
+Bei vorhandenen Zonen LAN und DMZ in der Matrix **LAN → DMZ** wählen, den Assistenten öffnen, nur HTTPS markieren und als IPv4-Ziel 192.168.40.10 angeben. Die Vorschau zeigt eine neue TCP-Verbindung auf Port 443 sowie die passende FORWARD-Regel. Eine zusätzliche allgemeine Weiterleitung LAN → DMZ wäre zu weitreichend.
+
+Der Manager zeigt mehrere gemeinsam erstellte Dienste als [Regelgruppe](docs/architecture.md#regelgruppen-und-standard-luci). In LuCI unter **Netzwerk → Firewall → Traffic Rules** bleibt jeder Dienst eine einzeln bearbeitbare Regel. Wer dort eine Regel ändert, sieht den neuen Stand nach dem Neuladen auch im Manager.
 
 ## Unterlagen
 

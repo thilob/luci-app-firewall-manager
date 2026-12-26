@@ -1,4 +1,4 @@
-"""Struktur der lesenden LuCI-App ohne Buildbaum prüfen."""
+"""Struktur der LuCI-App ohne Buildbaum prüfen."""
 import json
 import re
 import unittest
@@ -27,14 +27,16 @@ class PackageTests(unittest.TestCase):
         self.assertNotIn("depends", page)
         self.assertTrue(VIEW.is_file())
 
-    def test_read_only_acl(self):
+    def test_scoped_acl(self):
         acl = json.loads(ACL.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
-        self.assertEqual(list(acl), [PACKAGE.name])
-        group = acl[PACKAGE.name]
-        self.assertEqual(set(group), {"description", "read"})
-        self.assertEqual(group["read"], {"uci": ["firewall"]})
+        configs = {PACKAGE.name: "firewall", PACKAGE.name + "-groups": "firewall_manager"}
+        self.assertEqual(set(acl), set(configs))
+        for key, config in configs.items():
+            self.assertEqual(set(acl[key]), {"description", "read", "write"})
+            for mode in ("read", "write"):
+                self.assertEqual(acl[key][mode], {"uci": [config]})
         files = {p for p in (PACKAGE / "root").rglob("*") if p.is_file()}
-        self.assertEqual(files, {MENU, ACL})
+        self.assertEqual(files, {MENU, ACL, PACKAGE / "root/etc/config/firewall_manager"})
         self.assertEqual(set(PACKAGE.rglob("*.json")), {MENU, ACL})
         makefile = (PACKAGE / "Makefile").read_text(encoding="utf-8")
         self.assertIn("include $(TOPDIR)/feeds/luci/luci.mk", makefile)
@@ -44,10 +46,15 @@ class PackageTests(unittest.TestCase):
     def test_read_only_view(self):
         source = VIEW.read_text(encoding="utf-8")
         self.assertIn("return view.extend({", source)
-        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "uci", "ui", "firewallmanager.catalog as library"])
+        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "firewallmanager.session as session", "firewallmanager.editor as editor", "ui", "firewallmanager.catalog as library", "firewallmanager.matrix as matrix"])
         for handler in ("handleSave", "handleSaveApply", "handleReset"):
             self.assertRegex(source, rf"\b{handler}:\s*null\b")
-        self.assertEqual(set(re.findall(r"\buci\.(\w+)", source)), {"load", "sections", "changes"})
+        modules = VIEW.parent.parent / "firewallmanager"
+        session = (modules / "session.js").read_text()
+        self.assertEqual(set(re.findall(r"\buci\.(\w+)", session)),
+                         {"callLoad", "changes", "callAdd", "callSet", "callDelete"})
+        for path in modules.glob("*.js"):
+            self.assertNotRegex(path.read_text(), r"innerHTML|\.(?:callApply|apply|revert|commit|exec)\(")
         module = (VIEW.parent.parent / "firewallmanager/catalog.js").read_text()
         preview = (VIEW.parent.parent / "firewallmanager/preview.js").read_text()
         self.assertNotRegex(preview, r"\b(?:uci|rpc|fs|request)\.|innerHTML|fetch\s*\(")

@@ -1,7 +1,7 @@
 'use strict';
 const baseclass = { extend: obj => obj };
-const groups = new Function('baseclass', readFile('src/groups.js'))(baseclass);
-const staging = new Function('baseclass', 'groups', readFile('src/staging.js'))(baseclass, groups);
+const groups = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))(baseclass);
+const staging = new Function('baseclass', 'groups', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/staging.js'))(baseclass, groups);
 const id = 'fm_g_' + '1'.repeat(32);
 const member = ['1', '2', '3'].map(n => 'fm_r_' + n.repeat(32));
 const initial = {
@@ -44,6 +44,12 @@ function fixture(mode) {
 
 async function test() {
 	const draft = groups.prepare(initial, id, 'disable', member);
+	const restricted = fixture("ok");
+	restricted.state.writable = false;
+	let denied = false;
+	try { await staging.review(draft)(draft, restricted); }
+	catch (error) { denied = error.message === "read-only"; }
+	check(denied && !restricted.calls.length, "Permissions changed during confirmation");
 	for (const mode of ['denied', 'lost', 'unreadable', 'ignored', 'ok', 'stale', 'unconfirmed']) {
 		const session = fixture(mode);
 		const submit = staging.review(draft);

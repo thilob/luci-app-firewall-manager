@@ -1,10 +1,13 @@
 // Offline mit JavaScriptCore aus dem Projektverzeichnis ausführen.
 'use strict';
 const source = readFile('luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js');
-const create = new Function('view', 'uci', 'E', '_', 'ui', 'library', source);
+const create = new Function('view', 'session', 'editor', 'E', '_', 'ui', 'library', 'matrix', source);
 function loadView(view, uci, E, translate) {
-	return create(view, uci, E, translate, { tabs: { initTabGroup() {} } },
-		{ loadCatalog: async () => [], render: () => E('div', {}, []) });
+	return create(view, { read: async () => {
+		await uci.load('firewall');
+		return { sections: uci.sections('firewall'), changes: await uci.changes().catch(() => null) };
+	} }, { render: () => E('div', {}, []) }, E, translate, { tabs: { initTabGroup() {} } },
+		{ loadCatalog: async () => [], render: () => E('div', {}, []) }, { render: () => E('div', {}, []) });
 }
 
 function check(condition, message) {
@@ -21,7 +24,9 @@ function text(node) {
 	return typeof node === 'string' ? node : node.children.map(text).join(' ');
 }
 
-const page = loadView({ extend: definition => definition }, {}, element, message => message);
+const view = loadView({ extend: definition => definition }, {}, element, message => message);
+const page = { ...view, render: ([data, items]) => view.render([Array.isArray(data) ?
+	{ sections: data[0], changes: data[1] && { firewall: data[1] } } : data, items]) };
 const sections = [
 	{ '.type': 'defaults', '.name': 'base', input: 'REJECT' },
 	{ '.type': 'zone', '.name': 'z', name: 'wan', network: ['wan', 'wan6'] },
@@ -35,7 +40,7 @@ const original = JSON.stringify(sections);
 const tree = page.render([[sections, [['set', 'block', 'enabled', '0'], ['remove', 'old']]], []]);
 const output = text(tree);
 const rules = tree.children[1].children[0].children.find(n => n.attrs.id === 'fm-rule');
-check(output.includes('Firewall Manager') && output.includes('Version 0.3'), 'Version');
+check(output.includes('Firewall Manager') && output.includes('Version 0.5'), 'Version');
 check(output.includes('wan, wan6') && output.includes('REJECT (Default)'), 'Zone');
 check(output.includes('Zone forwarding (1)') && output.includes('Traffic Rules (2)'), 'Counts');
 check(text(rules).indexOf('First') < text(rules).indexOf('Second'), 'Rule order');

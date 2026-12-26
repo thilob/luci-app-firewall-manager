@@ -35,6 +35,7 @@ def check_pages(*cases):
                         browser.page(True, True)
                     if args[0]:
                         browser.library(args[2] if len(args) > 2 else "en")
+                        browser.matrix(args[2] if len(args) > 2 else "en")
                 except Exception as error:
                     failures.append(error)
                     traceback.print_exc()
@@ -59,7 +60,7 @@ if not (lab / "packages.img").is_file():
 
 preview = sys.argv[1:] == ["--preview"]
 mode = "--preview" if preview else "--test"
-logfile = "preview-serial.log" if preview else "test-serial.log"
+logfile = "preview05-serial.log" if preview else "test-serial.log"
 vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
 try:
     with (lab / logfile).open("w") as log:
@@ -80,7 +81,7 @@ try:
             print(run("apk --no-network add /mnt/*.apk"))
             run(f"test -s {menu} && apk info -e luci-i18n-firewall-manager-de")
             verify("Vorschau")
-            print("VM bereit unter http://127.0.0.1:18083/cgi-bin/luci/admin/network/firewall-manager")
+            print("VM bereit unter http://127.0.0.1:18085/cgi-bin/luci/admin/network/firewall-manager")
             try:
                 vm.expect(pexpect.EOF, timeout=None)
             except KeyboardInterrupt:
@@ -95,14 +96,29 @@ try:
         verify("Installiert")
         check_pages((True, True), (True, True, "de"), (False, True))
         verify("Nach Seitenaufruf")
+        if sys.argv[1:] == ["--groups"] and not failures:
+            import lab_groups
+            marker, ids = lab_groups.create(run)
+            run("fw4 check")
+            vm.sendline("reboot")
+            vm.expect("Please press Enter to activate this console", timeout=180)
+            vm.sendline()
+            vm.expect("root@[^:]*:.*# ")
+            run("until pidof uhttpd >/dev/null; do sleep 1; done")
+            time.sleep(5)
+            run("mount -t tmpfs tmpfs /etc/apk/repositories.d")
+            stored = state("Nach Neustart")
+            catalog = "/www/luci-static/resources/firewallmanager/catalog.json"
+            run(f"cp {catalog} /tmp/catalog.orig && sed -i 's/Webserver/Updated/g' {catalog}")
+            lab_groups.verify(run, marker, ids)
+            run(f"cp /tmp/catalog.orig {catalog}")
+            if state("Nach Vorlagenwechsel und Sitzungstests") != stored:
+                raise RuntimeError("Persistente Firewall unerwartet geändert")
+            baseline = state("Vor Deinstallation")
         print(run("apk --no-network del luci-i18n-firewall-manager-de luci-app-firewall-manager"))
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")
         check_pages((False, False))
         verify("Entfernt")
-        if sys.argv[1:] == ["--groups"] and not failures:
-            from lab_groups import check_groups
-            check_groups(run)
-            verify("Nach isoliertem Gruppentest")
 finally:
     vm.close(force=True)
 
