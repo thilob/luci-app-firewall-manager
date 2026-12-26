@@ -1,10 +1,10 @@
 # Entwicklungsplan
 
-Alle App-Meilensteine sind offen. Die Vorlagen und Katalogtests sind Vorarbeiten. Jede Stufe setzt die Abnahme der vorherigen voraus.
+Für 0.1 sind [Paketstruktur und statische Ansicht lokal geprüft](stand-0.1.md). Die Abnahme steht aus. Die Vorlagen und Katalogtests sind Vorarbeiten. Jede Stufe setzt die Abnahme der vorherigen voraus.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|
-| 0.1 | Eigenes Paket, Menü und Startseite | Build, VM-Installation, Entfernung und unveränderte Firewall |
+| 0.1 | Eigenes Paket, Menü und Startseite | Offen sind Build, VM-Installation, Entfernung und unveränderte Firewall |
 | 0.2 | Lesende Zonen- und Regelliste | Mit Standard-LuCI abgleichen, deaktivierte und unbekannte Optionen erhalten |
 | 0.3 | Suchbarer Katalog mit mindestens 20 Diensten | Schema, Suche nach Port und Dienst, keine Schreibrechte |
 | 0.4 | Assistent und Standard-Traffic-Rules | A1 bis A5, A8, A9 und A11 in isolierter VM |

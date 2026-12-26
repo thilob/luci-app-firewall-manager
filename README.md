@@ -1,15 +1,14 @@
 # OpenWrt Firewall Manager
 
-Entwicklungsstart für `luci-app-firewall-manager`. Dieses Repository enthält die Spezifikation, den Vorlagenkatalog und ausführbare Katalogtests. Das installierbare Paket entsteht im ersten Arbeitsauftrag.
+Das Paketgerüst für `luci-app-firewall-manager` 0.1 enthält eine statische Startseite unter **Netzwerk → Firewall Manager**. Sie stellt die geplanten Funktionen vor und greift nicht auf die Firewallkonfiguration zu. Paketbuild und VM-Abnahme stehen aus.
 
-## Einstieg in VS Code
+## Einstieg
 
-1. Öffne den gemeinsamen Ordner mit den Geschwisterverzeichnissen `openwrt`, `luci`, `firewall4` und `firewall-manager`.
-2. Öffne ein Terminal in `firewall-manager`. Führe `python3 tests/test_catalog.py -v` aus. Fehlt jsonschema, folge der [Entwicklungsanleitung](docs/development.md).
-3. Gib Codex den Auftrag „Lies firewall-manager/AGENTS.md und führe firewall-manager/initial-prompt.md aus.“
-4. Prüfe danach im eigenen Repository `git status --short` und die neu angelegten Dateien. Die Integration ins Buildsystem folgt erst mit vorhandenem Paket.
+1. Den gemeinsamen Ordner mit `openwrt`, `luci`, `firewall4` und `firewall-manager` öffnen.
+2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
+3. Vor der Integration die [Referenzstände und offenen Prüfungen](docs/stand-0.1.md) lesen.
 
-## Beispiel
+## Geplanter Ablauf
 
 In der Matrix **LAN → DMZ** wählen, die Vorlage **Webserver** öffnen, nur HTTPS markieren und den Zielhost 192.168.40.10 angeben. Die Vorschau zeigt eine neue TCP-Verbindung auf Port 443 sowie die passende FORWARD-Regel. Eine zusätzliche allgemeine Weiterleitung LAN → DMZ wäre zu weitreichend.
 

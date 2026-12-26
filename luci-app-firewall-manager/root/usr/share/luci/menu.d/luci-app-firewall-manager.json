@@ -1,0 +1,10 @@
+{
+	"admin/network/firewall-manager": {
+		"title": "Firewall Manager",
+		"order": 61,
+		"action": {
+			"type": "view",
+			"path": "firewall-manager"
+		}
+	}
+}

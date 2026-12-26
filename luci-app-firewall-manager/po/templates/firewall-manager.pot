@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-firewall-manager 0.1\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+#: root/usr/share/luci/menu.d/luci-app-firewall-manager.json
+msgid "Firewall Manager"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Version 0.1 is a preview. This page does not read or change your firewall configuration."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "To manage existing rules, open Network → Firewall."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Planned features"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Review zones, forwarding and traffic rules."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Find service templates by name, protocol or port."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Use a wizard to draft rules and preview their effects."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/firewall-manager.js
+msgid "Explore traffic between zones and trace packet paths."
+msgstr ""

@@ -12,7 +12,35 @@ python3 -m venv .venv
 
 Bei vorhandener Systeminstallation genügt `python3 tests/test_catalog.py -v`. Die Tests prüfen das Schema, ungültige Werte, DHCP und die Selektierbarkeit einzelner Dienste. Sie benötigen keinen Router.
 
-## 2. Nach Erstellung des Makefiles von 0.1
+## 2. Paketstruktur und Startseite lokal prüfen
+
+In `firewall-manager/` ausführen. Der Strukturtest benötigt nur die Python-Standardbibliothek. Die weiteren Prüfungen verwenden GNU gettext und die JavaScriptCore-Shell aus WebKitGTK am lokalen Manjaro-Pfad.
+
+```bash
+python3 tests/test_package.py -v
+/usr/lib/webkit2gtk-4.1/jsc tests/test_view.js
+app=luci-app-firewall-manager
+msgfmt --check -o /dev/null "$app/po/de/firewall-manager.po"
+msgcmp "$app/po/de/firewall-manager.po" "$app/po/templates/firewall-manager.pot"
+xgettext --language=JavaScript --from-code=UTF-8 -k_ -o - "$app/htdocs/luci-static/resources/view/firewall-manager.js" | msgcmp "$app/po/de/firewall-manager.po" -
+```
+
+Der Strukturtest prüft Menü-JSON, View-Zuordnung, Abhängigkeit und das Fehlen zusätzlicher Rechte. Der JS-Test ersetzt die LuCI-Funktionen durch einfache Testfunktionen. Die Übersetzungsprüfungen gleichen den deutschen Katalog mit Vorlage und View ab. Diese Tests ersetzen weder Paketbau noch Browserprüfung.
+
+## 3. Feed manuell einrichten
+
+Der [lokale Ausgangsstand](stand-0.1.md) ist ein frischer Klon. In einem ausdrücklich für die VM vorgesehenen OpenWrt-Buildbaum zuerst die Standardfeeds vorbereiten und den tatsächlichen LuCI-Stand protokollieren.
+
+```bash
+cd openwrt
+./scripts/feeds update -a
+./scripts/feeds install -a
+test -f feeds/luci/luci.mk
+git -C feeds/luci rev-parse HEAD
+cd ..
+```
+
+Bei abweichender LuCI-Revision die in der Bestandsaufnahme genannten Dateien mit dem Referenzklon vergleichen. Danach den lokalen Feed einbinden.
 
 Im gemeinsamen Workspace mit Bash ausführen. Nur einen Entwicklungsbaum verwenden. Vorhandene Feed-Einträge prüfen. Der Block hängt nur einen fehlenden Eintrag an und bricht bei einem abweichenden gleichnamigen Feed ab.
 
@@ -35,25 +63,27 @@ Im gemeinsamen Workspace mit Bash ausführen. Nur einen Entwicklungsbaum verwend
 )
 ```
 
-Der Block setzt bereits eingerichtete Standardfeeds einschließlich LuCI voraus. Bei einem frischen Klon zuerst im openwrt-Verzeichnis `./scripts/feeds update -a` und `./scripts/feeds install -a` ausführen. Eine produktive .config vorher separat sichern. Für die VM einen eigenen Buildbaum mit x86/64 verwenden. Der zusätzliche LuCI-Klon dient zur Orientierung. Für den Build zählt der Feed im Buildbaum.
+Der Block setzt bereits eingerichtete Standardfeeds einschließlich LuCI voraus. Eine produktive .config vorher separat sichern. Für die VM einen eigenen Buildbaum mit x86/64 verwenden. Der zusätzliche LuCI-Klon dient zur Orientierung. Für den Build zählt der Feed im Buildbaum.
 
-## 3. Paket bauen
+## 4. Paket bauen
 
-Im openwrt-Verzeichnis in `make menuconfig` Ziel und Paket als Modul (M) wählen. Bei neuem Buildbaum zuerst die passende Toolchain und nötigen Abhängigkeiten vorbereiten. Ein Erstbuild kann längere Zeit dauern. Für Folgebuilds im vorbereiteten Baum gelten diese Befehle.
+Im OpenWrt-Verzeichnis mit `make menuconfig` x86 und x86_64, LuCI, die Standard-Firewall-App und unter LuCI → Applications `luci-app-firewall-manager` als Modul (M) wählen. Für Deutsch auch die LuCI-Sprache Deutsch aktivieren. Konfiguration speichern. Im frischen Entwicklungsbaum zunächst `make defconfig`, `make tools/install V=s` und `make toolchain/install V=s` ausführen. Für den Paketbau im vorbereiteten Baum gelten diese Befehle.
 
 ```bash
 make package/feeds/fwmanager/luci-app-firewall-manager/compile V=s
-find bin -type f \( -name 'luci-app-firewall-manager*.ipk' -o -name 'luci-app-firewall-manager*.apk' \)
+find bin -type f \( -name 'luci-app-firewall-manager*.ipk' -o -name 'luci-app-firewall-manager*.apk' -o -name 'luci-i18n-firewall-manager-de*.apk' -o -name 'luci-i18n-firewall-manager-de*.ipk' \)
 ```
 
 Bei abweichender Verzeichnisstruktur das tatsächliche Ziel unter package/feeds prüfen. Paketformat und Abhängigkeiten müssen zur Testfirmware passen.
 
-## 4. VM-Abnahme
+## 5. Manuelle VM-Abnahme
 
 1. Isolierte OpenWrt-x86-64-VM mit LuCI, Konsolenzugang und Snapshot vorbereiten. Buildstand und Versionen protokollieren.
-2. In der VM vor Beginn `sha256sum /etc/config/firewall` und `uci changes firewall` festhalten.
+2. Vor Beginn prüfen, dass Netzwerk → Firewall lädt und der neue Menüpunkt fehlt. In der VM vor Beginn `sha256sum /etc/config/firewall` und `uci changes firewall` festhalten.
 3. Das zur VM passende Paket über die lokale LuCI-Paketverwaltung installieren. Signaturprüfung beibehalten, bei Bedarf signierten Testfeed verwenden.
-4. Menü, Standardseite, Browserkonsole und fehlende Schreibrechte prüfen. Prüfsumme und ausstehende Änderungen vergleichen. Paket entfernen und erneut vergleichen.
-5. Ab 0.4 zusätzlich definierte Testnetze verwenden. Vorherigen Snapshot sichern, je Fall die Differenz prüfen, Vorgang abbrechen oder anwenden und erwartetes Verhalten mit Testclients vergleichen. Bei Fehlern Snapshot wiederherstellen.
+4. Direkt nach Installation beide Befehle aus Schritt 2 wiederholen. Prüfsumme und Ausgabe müssen dem Ausgangsstand entsprechen. Für Deutsch zusätzlich `luci-i18n-firewall-manager-de` installieren.
+5. LuCI neu laden. Netzwerk → Firewall Manager auf Deutsch und Englisch öffnen. Nur ein neuer Eintrag, Version 0.1 und geplante Funktionen sichtbar, keine Live-Daten, Speicher-, Anwenden- oder Zurücksetzen-Schaltflächen in der View. Browserkonsole auf JavaScript-Fehler prüfen. Netzwerk → Firewall erneut öffnen. Beide Befehle wiederholen und vergleichen.
+6. Gegebenenfalls zuerst das neue Sprachpaket, dann die App entfernen. LuCI neu laden. Nur der eigene Menüpunkt muss verschwinden, die Standardseite muss weiter funktionieren. Beide Befehle erneut vergleichen. Jede Abweichung protokollieren.
+7. Ab 0.4 zusätzlich definierte Testnetze verwenden. Vorherigen Snapshot sichern, je Fall die Differenz prüfen, Vorgang abbrechen oder anwenden und erwartetes Verhalten mit Testclients vergleichen. Bei Fehlern Snapshot wiederherstellen.
 
 Pro Durchlauf Datum, Git-Stände, Firmware, Testfall, Soll, Ist und Ergebnis festhalten. Für Jenkins später einen festgelegten Git-Stand des Feeds statt des lokalen Pfads verwenden.
