@@ -1,5 +1,7 @@
 # Entwicklung auf Manjaro
 
+Für den getesteten SDK-Aufbau und automatisierte Tests siehe [Lokales Labor](labor.md). Die Abschnitte 3 und 4 beschreiben alternativ einen vollständigen OpenWrt-Buildbaum. Den Projektordner mit eingebettetem SDK niemals als Ganzes durch den Feedscanner durchsuchen lassen.
+
 ## 1. Katalog lokal prüfen
 
 Im Verzeichnis firewall-manager mit Python 3 und jsonschema ab Version 4.18 ausführen. Falls jsonschema fehlt, entweder das Manjaro-Paket python-jsonschema verwenden oder eine virtuelle Umgebung einrichten.
@@ -12,7 +14,7 @@ python3 -m venv .venv
 
 Bei vorhandener Systeminstallation genügt `python3 tests/test_catalog.py -v`. Die Tests prüfen das Schema, ungültige Werte, DHCP und die Selektierbarkeit einzelner Dienste. Sie benötigen keinen Router.
 
-## 2. Paketstruktur und Startseite lokal prüfen
+## 2. Paketstruktur und Bestandsansicht lokal prüfen
 
 In `firewall-manager/` ausführen. Der Strukturtest benötigt nur die Python-Standardbibliothek. Die weiteren Prüfungen verwenden GNU gettext und die JavaScriptCore-Shell aus WebKitGTK am lokalen Manjaro-Pfad.
 
@@ -22,14 +24,14 @@ python3 tests/test_package.py -v
 app=luci-app-firewall-manager
 msgfmt --check -o /dev/null "$app/po/de/firewall-manager.po"
 msgcmp "$app/po/de/firewall-manager.po" "$app/po/templates/firewall-manager.pot"
-xgettext --language=JavaScript --from-code=UTF-8 -k_ -o - "$app/htdocs/luci-static/resources/view/firewall-manager.js" | msgcmp "$app/po/de/firewall-manager.po" -
+../luci/build/i18n-scan.pl "$app" | msgcmp "$app/po/de/firewall-manager.po" -
 ```
 
-Der Strukturtest prüft Menü-JSON, View-Zuordnung, Abhängigkeit und das Fehlen zusätzlicher Rechte. Der JS-Test ersetzt die LuCI-Funktionen durch einfache Testfunktionen. Die Übersetzungsprüfungen gleichen den deutschen Katalog mit Vorlage und View ab. Diese Tests ersetzen weder Paketbau noch Browserprüfung.
+Der Strukturtest prüft Menü-JSON, View-Zuordnung, Abhängigkeit und die Beschränkung der ACL auf lesenden UCI-Zugriff für firewall. Der JS-Test ersetzt die LuCI-Funktionen durch einfache Testfunktionen. Die Übersetzungsprüfungen gleichen den deutschen Katalog mit Vorlage und View ab. Diese Tests ersetzen weder Paketbau noch Browserprüfung.
 
 ## 3. Feed manuell einrichten
 
-Der [lokale Ausgangsstand](stand-0.1.md) ist ein frischer Klon. In einem ausdrücklich für die VM vorgesehenen OpenWrt-Buildbaum zuerst die Standardfeeds vorbereiten und den tatsächlichen LuCI-Stand protokollieren.
+Der ursprüngliche [lokale Ausgangsstand](stand-0.1.md) ist ein frischer Klon. In einem ausdrücklich für die VM vorgesehenen OpenWrt-Buildbaum zuerst die Standardfeeds vorbereiten und den tatsächlichen LuCI-Stand protokollieren.
 
 ```bash
 cd openwrt
@@ -51,7 +53,9 @@ Im gemeinsamen Workspace mit Bash ausführen. Nur einen Entwicklungsbaum verwend
   repo="$(realpath ../firewall-manager)"
   test -f "$repo/luci-app-firewall-manager/Makefile"
   test -f feeds.conf || cp feeds.conf.default feeds.conf
-  line="src-link fwmanager $repo"
+  mkdir -p "$repo/.lab/feed"
+  ln -sfn "$repo/luci-app-firewall-manager" "$repo/.lab/feed/luci-app-firewall-manager"
+  line="src-link fwmanager $repo/.lab/feed"
   if grep -Eq '^[[:space:]]*src-[^[:space:]]+[[:space:]]+fwmanager([[:space:]]|$)' feeds.conf
   then
     grep -Fxq "$line" feeds.conf || { echo "Feed fwmanager prüfen"; exit 1; }
@@ -82,7 +86,7 @@ Bei abweichender Verzeichnisstruktur das tatsächliche Ziel unter package/feeds 
 2. Vor Beginn prüfen, dass Netzwerk → Firewall lädt und der neue Menüpunkt fehlt. In der VM vor Beginn `sha256sum /etc/config/firewall` und `uci changes firewall` festhalten.
 3. Das zur VM passende Paket über die lokale LuCI-Paketverwaltung installieren. Signaturprüfung beibehalten, bei Bedarf signierten Testfeed verwenden.
 4. Direkt nach Installation beide Befehle aus Schritt 2 wiederholen. Prüfsumme und Ausgabe müssen dem Ausgangsstand entsprechen. Für Deutsch zusätzlich `luci-i18n-firewall-manager-de` installieren.
-5. LuCI neu laden. Netzwerk → Firewall Manager auf Deutsch und Englisch öffnen. Nur ein neuer Eintrag, Version 0.1 und geplante Funktionen sichtbar, keine Live-Daten, Speicher-, Anwenden- oder Zurücksetzen-Schaltflächen in der View. Browserkonsole auf JavaScript-Fehler prüfen. Netzwerk → Firewall erneut öffnen. Beide Befehle wiederholen und vergleichen.
+5. LuCI neu laden. Netzwerk → Firewall Manager auf Deutsch und Englisch öffnen. Nur ein neuer Eintrag, Version 0.2 und Bestandslisten sichtbar. Zonen und Verkehrsregeln einschließlich ihrer Reihenfolge mit der Standardseite vergleichen. Die Detailansicht muss sich per Tastatur öffnen lassen. Keine Speicher-, Anwenden- oder Zurücksetzen-Schaltflächen in der View. Browserkonsole auf JavaScript-Fehler prüfen. Netzwerk → Firewall erneut öffnen. Beide Befehle wiederholen und vergleichen.
 6. Gegebenenfalls zuerst das neue Sprachpaket, dann die App entfernen. LuCI neu laden. Nur der eigene Menüpunkt muss verschwinden, die Standardseite muss weiter funktionieren. Beide Befehle erneut vergleichen. Jede Abweichung protokollieren.
 7. Ab 0.4 zusätzlich definierte Testnetze verwenden. Vorherigen Snapshot sichern, je Fall die Differenz prüfen, Vorgang abbrechen oder anwenden und erwartetes Verhalten mit Testclients vergleichen. Bei Fehlern Snapshot wiederherstellen.
 

@@ -1,13 +1,13 @@
 # Entwicklungsplan
 
-Für 0.1 sind [Paketstruktur und statische Ansicht lokal geprüft](stand-0.1.md). Die Abnahme steht aus. Die Vorlagen und Katalogtests sind Vorarbeiten. Jede Stufe setzt die Abnahme der vorherigen voraus.
+Die [VM-Abnahmen für 0.1 und 0.2](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Nächster Meilenstein ist 0.3. Jede Stufe setzt die Abnahme der vorherigen voraus.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|
-| 0.1 | Eigenes Paket, Menü und Startseite | Offen sind Build, VM-Installation, Entfernung und unveränderte Firewall |
-| 0.2 | Lesende Zonen- und Regelliste | Mit Standard-LuCI abgleichen, deaktivierte und unbekannte Optionen erhalten |
+| 0.1 | Eigenes Paket, Menü und Startseite | SDK-Build, VM-Installation, Entfernung und unveränderte Firewall |
+| 0.2 | Lesende Zonen- und Regelliste | 2 Zonen und 9 Regeln mit Standard-LuCI abgeglichen. Deaktivierte Regeln und unbekannte Optionen offline geprüft |
 | 0.3 | Suchbarer Katalog mit mindestens 20 Diensten | Schema, Suche nach Port und Dienst, keine Schreibrechte |
-| 0.4 | Assistent und Standard-Traffic-Rules | A1 bis A5, A8, A9 und A11 in isolierter VM |
+| 0.4 | Assistent, Standard-Traffic-Rules und [Regelgruppen](architecture.md#regelgruppen-und-standard-luci) | A1 bis A5, A8, A9 und A11 bis A18 in isolierter VM |
 | 0.5 | Zonenmatrix | Jede Zelle führt zu den zugehörigen Regeln, unklare Fälle kenntlich |
 | 0.6 | Paketweg und Regelvorschau | Text und Grafik stimmen für INPUT, OUTPUT und FORWARD überein |
 | 0.7 | Eigene Vorlagen | Export, Import, ungültige Daten ablehnen, A9 |

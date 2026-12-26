@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .lab/downloads
+cd .lab/downloads
+while read -r hash path; do
+    file=${path#\*}
+    if ! echo "$hash  $file" | sha256sum --check --status 2>/dev/null; then
+        curl --retry 3 -fsSL "https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/$file" -o "$file"
+    fi
+    echo "$hash  $file" | sha256sum --check
+done < ../../tools/lab.sha256
+cat feeds.buildinfo
+grep -E '^(luci|firewall4)' *.manifest

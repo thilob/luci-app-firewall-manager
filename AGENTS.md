@@ -8,3 +8,5 @@
 - Vorlagen kopieren. Fremde Regeln und unbekannte Optionen erhalten. Änderungen an Vorlagen und Deinstallation dürfen bestehende Firewallregeln nicht verändern.
 - Nur isolierte Testsysteme verwenden. Keine Produktivgeräte kontaktieren. Keine echten Konfigurationen, Zugangsdaten oder Images einchecken.
 - Nach Änderungen Katalogtests und passende Pakettests ausführen. Melde tatsächliche Ergebnisse, offene Tests, betroffene Dateien und nächste Schritte. Ein erfolgreicher Katalogtest belegt keinen erfolgreichen Paketbuild.
+- hole dir regelmäßig informationen über allgemeine programmiergrundsätze und regeln für openwrt und luci. stelle sicher dass der von dir erzeugte code diese regeln einhält. korrigiere bei bedarf bereits vorhandenen code, so dass diese standards erreicht werden.
+- weise in der Dokumentation, aber auch auf der Konfigurationsseite dezent darauf hin, dass dieses Modul mit Vibecoding erstellt wurde.

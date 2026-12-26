@@ -1,0 +1,113 @@
+# Lokales Entwicklungs- und Testlabor
+
+Alle Befehle im Verzeichnis `firewall-manager/` ausführen. Die Skripte reservieren `.lab/` für das Labor und erzeugen dort auch Konfigurationen, Schlüssel, Downloads und Logs. Die vier Git-Arbeitsbäume dienen als Quellen. Das SDK ist der einzige Buildbaum. Änderungen am Paket sind über den Link im lokalen Feed beim nächsten Build verfügbar.
+
+## Einmalig auf Manjaro x86-64
+
+Vorausgesetzt sind die benachbarten vollständigen Klone von OpenWrt und LuCI, Bash, Git, curl, pacman mit aktuellem Paketindex, bsdtar, GNU tar, zstd, OpenSSL, e2fsprogs, Python mit jsonschema, gettext, WebKitGTK 4.1 und Google Chrome. Der Rechner benötigt mehrere GiB freien Platz. Alle Schritte laufen als normaler Benutzer.
+
+```bash
+tools/lab-host
+tools/lab-download
+tools/lab-setup > .lab/setup.log 2>&1
+```
+
+- `lab-host` ermittelt die auf dem Entwicklungsrechner fehlenden Werkzeuge und Abhängigkeiten über pacman, prüft die SHA-256-Werte aus dem lokalen Paketindex und entpackt die Dateien unter `.lab/host`. Es gibt keine systemweite Paketinstallation. Die Werkzeugversionen stehen in `.lab/host.list`.
+- `lab-download` lädt SDK, ext4-Image, Manifest und Feedliste aus dem [OpenWrt-Downloadverzeichnis](https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/). Die Prüfsummen in `tools/lab.sha256` stammen aus der dort über HTTPS abgerufenen Prüfsummenliste.
+- `lab-setup` prüft die Dateien erneut, entpackt das SDK und exportiert die in dessen `feeds.conf.default` genannten Revisionen über `git archive`. Es richtet die Feeds base, luci und fwmanager ein und schreibt die Laborkonfiguration neu. Nach Änderungen an Paketabhängigkeiten erneut ausführen. Der reduzierte Feedumfang kann Warnungen zu nicht eingerichteten Paketen auslösen. Keine Firmware aus dieser Konfiguration erstellen.
+
+## Entwicklungszyklus
+
+```bash
+tools/lab-build > .lab/build.log 2>&1 && tools/lab-sign && tools/lab-test
+```
+
+Der erste Build lädt zusätzliche geprüfte Quellarchive über das SDK und baut Abhängigkeiten. Bei Fehlern das Ende des jeweiligen Logs prüfen. Das Buildziel ist ausschließlich `package/feeds/fwmanager/luci-app-firewall-manager/compile` nach gezieltem Clean. Der Testschlüssel in `.lab/keys/` bleibt lokal. Die beiden signierten APKs und der öffentliche Testschlüssel liegen in `.lab/packages/`. Nur für die Test-VM verwenden.
+
+## Interaktive VM
+
+```bash
+tools/lab-vm
+```
+
+Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Nicht gleichzeitig mit dem automatisierten Test starten.
+
+Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
+
+```sh
+mount -o ro /dev/vdb /mnt
+cp /mnt/test.pem.pub /etc/apk/keys/
+sha256sum /etc/config/firewall
+uci changes firewall
+```
+
+Dann die [manuelle Prüfliste](development.md#5-manuelle-vm-abnahme) mit den signierten APKs verwenden. Mit `poweroff` beenden. Alle Änderungen am Gast werden verworfen.
+
+## Getestete Quellen am 26.12.2026
+
+| Komponente | Stand |
+|---|---|
+| SDK und VM | OpenWrt 25.12.7 x86-64, GCC 14.3.0, musl |
+| Basisfeed laut SDK | `9b2171e9c4934faed2e074f9075c26686b55b505` |
+| LuCI laut SDK und feeds.buildinfo | `4574ce50db23612dffab7edd4ea2c3ac4bdc72c6` |
+| firewall4 laut Basisfeed | `b6e5157527d361f99ad52eaa6da273cb0f2dfd59` |
+| Testimage | `r33553-be3d18fc70`, Linux 6.12.122 |
+| QEMU | 11.1.4, TCG, 384 MiB RAM |
+
+Der Vergleich mit dem [Referenzklon](stand-0.1.md) zeigt unveränderte Menü- und ACL-Dateien bei Firewall und Watchcat. Unterschiede betreffen unter anderem die Maintainer, Firewall-Formulare und die neuere Unterstützung für kompilierte ucode-Templates in luci.mk. Die Startseite von 0.1 verwendet ausschließlich die gemeinsame JavaScript-View-Schnittstelle. Der Feedscanner sucht im Makefile nach `call BuildPackage`. Die dafür nötige Kommentarzeile wurde beim ersten Integrationstest ergänzt und in die Strukturprüfung aufgenommen.
+
+## Automatisierte Abnahme
+
+`tools/lab-test` führt zunächst Katalog-, Struktur-, JavaScriptCore- und Übersetzungsprüfungen aus. Für den Gast verwendet es die zuletzt signierten Pakete. Bei Änderungen deshalb immer zuerst neu bauen und signieren. Die serielle Ausgabe landet unter `.lab/serial.log`. Das Terminalprotokoll lässt sich unter Bash mit folgendem Befehl festhalten.
+
+```bash
+set -o pipefail
+tools/lab-test 2>&1 | tee .lab/test.log
+```
+
+Der Ablauf startet einen frischen Snapshot. Die serielle Konsole bindet das Paketlaufwerk ein, kopiert den öffentlichen Testschlüssel und verdeckt die Online-Paketlisten durch ein temporäres Dateisystem. Chrome installiert beide APKs über System → Software mit dem lokalen Pfad unter `/mnt/`. Die Entfernung erfolgt über die Konsole. Das Hostwerkzeug akzeptiert nur beim Signieren die noch unsignierten lokalen SDK-Ausgaben als Eingabe. Anschließend prüft es jede fertige Signatur. Im Gast bleibt die Vertrauensprüfung aktiv. `apk --no-network` greift nur auf das eingehängte Paketlaufwerk und lokale Daten zu.
+
+Chrome verwendet temporäre Profile. Der Test meldet sich am Standard-LuCI der VM an und prüft das Menü vor Installation, mit installierter App und nach Entfernung. Er prüft die Startseite in beiden Sprachen, die Standard-Firewallseite, Browserfehler und das Fehlen von Eingabefeldern auf der Startseite. Meldungen der Anmeldephase werden separat protokolliert. Der Test beendet QEMU auch bei einem Fehlschlag. Ab 0.2 vergleicht der Test die Abschnittskennungen der Zonen und Regeln in ihrer tatsächlichen Reihenfolge mit den Tabellen der Standard-Firewall.
+
+Bei Änderungen an LuCI-Texten die Vorlage mit dem Scanner der SDK-Revision im Projektverzeichnis aktualisieren. Die deutsche Übersetzung wird im eigenständigen Projekt lokal gepflegt.
+
+```bash
+.lab/luci/build/i18n-scan.pl luci-app-firewall-manager > luci-app-firewall-manager/po/templates/firewall-manager.pot
+```
+
+## Version 0.1 vom 26.12.2026
+
+Getestet wurde der lokale Arbeitsstand auf Basis von `027f2b2` mit der ergänzten Makefile-Kennung und dem Hinweis auf Vibecoding. Das SDK baute `luci-app-firewall-manager-0.1-r1.apk` und `luci-i18n-firewall-manager-de-26.360.50503~027f2b2.apk`. Beide lokalen Signaturprüfungen waren erfolgreich.
+
+| Prüfung | Erwartung und Ergebnis |
+|---|---|
+| Offline | 4 Katalog- und 3 Strukturtests, JavaScriptCore und gettext bestanden |
+| Vor Installation | Standardseite geladen, kein Manager-Eintrag |
+| Installation | Beide signierten APKs über die VM-Konsole installiert |
+| Browser | Menü vorhanden, englische und deutsche Startseite ohne erfasste JavaScript-Fehler, keine Eingabefelder oder Buttons in der View, Standardseite erreichbar |
+| Entfernung | Beide Pakete entfernt, Manager-Eintrag verschwunden, Standardseite erreichbar |
+| Firewall | Vor Installation, nach Installation, nach Seitenaufrufen und nach Entfernung dieselbe Prüfsumme, jeweils leere Ausgabe von `uci changes firewall` |
+
+SHA-256 von `/etc/config/firewall` im frischen Gast war bei allen vier Messungen `7ec1d9cd5cf448cf26e1360b9fb23f59f60c40cd40a65da6a7d8a162b61af2c5`.
+
+Beim Anmelden an der Standardseite meldete LuCI in allen drei Phasen `uci/get: -32002 Access denied`, bereits vor Installation und auch nach Entfernung. Die Ursache ist offen. Die nach der Anmeldung separat geladenen Testseiten liefen fehlerfrei. Beim ersten Testlauf wurde das Menü zu früh abgefragt. Der Test wartet jetzt getrennt auf die angemeldete Firewallansicht und das Bootstrap-Menü. Der abschließende Durchlauf endete mit Status 0.
+
+Die ergänzende Prüfung für 0.1 über **System → Software** installierte die App und das deutsche Sprachpaket aus `/mnt/`. Beide Seitenprüfungen, die Entfernung und der Firewallvergleich waren erfolgreich. Die APK-Pfade werden über `printf` ermittelt, damit die serielle Konsole keine Farbcodes in die Dateinamen einfügt.
+
+## Version 0.2 vom 26.12.2026
+
+Der SDK-Build nutzt dieselben oben genannten Revisionen wie 0.1. Die UCI-Lesefunktionen im eingebundenen Feed stimmen mit dem Referenzklon überein. Abweichungen in `uci.js` betreffen das Speichern und Anwenden. Die App verwendet nur `load`, `sections` und `changes`. Die neue ACL ergänzt die Lesefreigabe für `firewall`. Die allgemeinen ubus-Lesemethoden stellt luci-base bereit. Die Ansicht zeigt einen Hinweis, wenn die Konfiguration nicht geladen werden kann.
+
+Der JavaScriptCore-Test verwendet synthetische Abschnitte für deaktivierte Regeln, unbekannte Optionen, UCI-Listen, nicht gesetzte Zonen und vorgemerkte Änderungen. Er prüft die unveränderte Eingabe und verhindert, dass UCI-Text als HTML an die LuCI-DOM-Funktion übergeben wird. Der Strukturtest kontrolliert den exakten ACL-Umfang. Die VM verwendet die unveränderte Standardkonfiguration. Ein gesondertes eingeschränktes Benutzerkonto ist in dieser Prüfung nicht eingerichtet.
+
+Seit 0.2 tragen App und Sprachpaket dieselbe Versionsnummer. Das Signierskript wählt die beiden passenden APKs anhand von `PKG_VERSION` und `PKG_RELEASE` aus. Die Tests verwenden stets einen frischen Snapshot. Ein direktes Upgrade vom früheren, nach Datum versionierten Testsprachpaket ist damit nicht geprüft.
+
+| Test mit OpenWrt 25.12.7 x86-64 | Ergebnis |
+|---|---|
+| SDK und Signaturen | `luci-app-firewall-manager-0.2-r1.apk` und `luci-i18n-firewall-manager-de-0.2-r1.apk` gebaut, Signaturen geprüft und über System → Software installiert |
+| Offline | 4 Katalogtests, 3 Strukturtests, JavaScriptCore einschließlich Ladefehlern und Übersetzungsprüfungen bestanden |
+| Vergleich mit Standard-LuCI | 2 Zonen und 9 Regeln mit identischen Abschnittskennungen in derselben Reihenfolge, alle 9 Regelnamen identisch |
+| Bedienung | LAN → WAN vorhanden, Details mit Enter geöffnet, deutsche und englische Ansicht geladen, keine Formularaktionen |
+| Entfernung und Zustand | Nach der Entfernung nur der eigene Menüeintrag verschwunden. Standard-Firewall erreichbar. Alle vier Messungen ergaben die oben genannte SHA-256-Prüfsumme und leere Ausgabe von `uci changes firewall`. |
+
+Der letzte Durchlauf von `tools/lab-test` endete mit Status 0. Die Meldung zu `uci/get` während der Anmeldung aus dem 0.1-Test trat wieder auf. Die separat geprüften Seiten nach der Anmeldung meldeten keine JavaScript-Fehler.

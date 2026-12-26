@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lab-env"
+cd "$LAB/downloads"
+sha256sum -c "$ROOT/tools/lab.sha256"
+cd "$LAB"
+if [[ ! -d sdk ]]; then
+    mkdir sdk.new
+    tar --zstd -xf downloads/openwrt-sdk-25.12.7-*.tar.zst --strip-components=1 -C sdk.new
+    mv sdk.new sdk
+fi
+for name in luci base; do
+    rev=$(awk -v n="$name" '$0 ~ " " n " " {split($NF,a,"\\^"); print a[2]}' sdk/feeds.conf.default)
+    repo=$name
+    [[ $name != base ]] || repo=openwrt
+    if [[ ! -d $name ]]; then
+        mkdir "$name.new"
+        git -C "$ROOT/../$repo" archive "$rev" | tar -xf - -C "$name.new"
+        mv "$name.new" "$name"
+    fi
+    echo "$name $rev"
+done
+mkdir -p feed
+ln -sfn "$ROOT/luci-app-firewall-manager" feed/luci-app-firewall-manager
+cd sdk
+cat > feeds.conf <<CONF
+src-link --root=package base $LAB/base
+src-link luci $LAB/luci
+src-link fwmanager $LAB/feed
+CONF
+if [[ ! -s feeds/luci.index || ! -s feeds/base.index ]]; then
+    ./scripts/feeds update -a
+else
+    ./scripts/feeds update fwmanager
+fi
+./scripts/feeds install -p fwmanager luci-app-firewall-manager
+test -f package/feeds/fwmanager/luci-app-firewall-manager/Makefile
+cat > .config <<CONF
+# CONFIG_ALL is not set
+# CONFIG_ALL_KMODS is not set
+# CONFIG_ALL_NONSHARED is not set
+CONFIG_PACKAGE_luci-app-firewall-manager=m
+CONFIG_LUCI_LANG_de=y
+CONFIG_SIGNED_PACKAGES=y
+CONF
+make defconfig
+for option in SIGNED_PACKAGES=y LUCI_LANG_de=y PACKAGE_luci-app-firewall-manager=m PACKAGE_luci-i18n-firewall-manager-de=m; do
+    grep -Fx "CONFIG_$option" .config
+done

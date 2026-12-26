@@ -1,39 +1,151 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: luci-app-firewall-manager 0.1\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8"
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-#: root/usr/share/luci/menu.d/luci-app-firewall-manager.json
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Action"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:77
+msgid ""
+"Cannot read the firewall configuration. Check your permissions and the UCI "
+"configuration."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:82
+msgid "Created with vibe coding."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:89
+msgid "Default"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:118
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Destination"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:34
+msgid "Details"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:16
+msgid "Disabled"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:14
+msgid "Enabled"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:74
+#: luci-app-firewall-manager/root/usr/share/luci/menu.d/luci-app-firewall-manager.json:3
 msgid "Firewall Manager"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Version 0.1 is a preview. This page does not read or change your firewall configuration."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:113
+msgid "Forward"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "To manage existing rules, open Network → Firewall."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:118
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "IP family"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Planned features"
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:113
+msgid "Input"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Review zones, forwarding and traffic rules."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Name"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Find service templates by name, protocol or port."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:113
+msgid "Networks"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Use a wizard to draft rules and preview their effects."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:53
+msgid "No entries"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/firewall-manager.js
-msgid "Explore traffic between zones and trace packet paths."
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:113
+msgid "Output"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:18
+msgid "Pending"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:107
+msgid "Pending UCI operations"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:101
+msgid "Pending changes could not be read."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:102
+msgid "Pending firewall changes"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:61
+msgid "Port"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Protocol"
+msgstr ""
+
+#: luci-app-firewall-manager/root/usr/share/rpcd/acl.d/luci-app-firewall-manager.json:3
+msgid "Read the firewall configuration"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:99
+msgid ""
+"Read-only UCI configuration for this session. The running firewall may "
+"differ. A dash means no value was set."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:118
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Source"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:34
+msgid "Status"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:124
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:125
+msgid "This router"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:120
+msgid "Traffic Rules"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:24
+msgid "UCI options"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:11
+msgid "Unknown"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:123
+msgid "Unnamed rule"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:82
+msgid "Version 0.2"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:113
+msgid "Zone"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:117
+msgid "Zone forwarding"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:112
+msgid "Zones"
 msgstr ""

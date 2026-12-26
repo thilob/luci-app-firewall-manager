@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lab-env"
+cd "$LAB"
+umask 077
+mkdir -p keys
+if [[ ! -f keys/test.pem ]]; then
+    openssl genrsa -out keys/test.pem 3072
+fi
+stage=$(mktemp -d "$LAB/stage.XXXXXX")
+trap 'rm -f "$stage"/*.apk "$stage/test.pem.pub"; rmdir "$stage"' EXIT
+openssl rsa -in keys/test.pem -pubout -out "$stage/test.pem.pub"
+apk="$LAB/sdk/staging_dir/host/bin/apk"
+makefile="$ROOT/luci-app-firewall-manager/Makefile"
+version=$(sed -n 's/^PKG_VERSION:=//p' "$makefile")
+release=$(sed -n 's/^PKG_RELEASE:=//p' "$makefile")
+for name in luci-app-firewall-manager luci-i18n-firewall-manager-de; do
+    cp "sdk/bin/packages/x86_64/fwmanager/$name-$version-r$release.apk" "$stage/"
+done
+# Nur lokal gebaute, noch unsignierte Eingaben zum Signieren zulassen.
+for file in "$stage"/*.apk; do
+    "$apk" adbsign --allow-untrusted --sign-key keys/test.pem "$file"
+    "$apk" --keys-dir "$stage" verify "$file"
+done
+truncate -s 16M packages.img.new
+mkfs.ext4 -q -F -d "$stage" packages.img.new
+mv packages.img.new packages.img
+mkdir -p packages
+cp "$stage"/* packages/

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lab-env"
+cd "$LAB/sdk"
+pkg=package/feeds/fwmanager/luci-app-firewall-manager
+make "$pkg/clean" V=s
+make -j2 "$pkg/compile" V=s

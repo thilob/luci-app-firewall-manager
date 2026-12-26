@@ -1,5 +1,7 @@
 # Bestandsaufnahme und Prüfprotokoll vom 26.12.2026
 
+Dieser Bericht beschreibt die Ausgangslage vor Einrichtung des [SDK- und VM-Labors](labor.md).
+
 Arbeitsverzeichnis war `openwrt-workspace/`. Alle vier Repositories waren vor Beginn ohne lokale Änderungen. Die Pfade sind relativ zum Arbeitsverzeichnis.
 
 | Pfad | Branch | Geprüfter Commit |

@@ -1,0 +1,8 @@
+{
+	"luci-app-firewall-manager": {
+		"description": "Read the firewall configuration",
+		"read": {
+			"uci": [ "firewall" ]
+		}
+	}
+}

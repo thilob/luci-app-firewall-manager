@@ -1,0 +1,10 @@
+# Bash, von den Labor-Skripten eingebunden.
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+LAB=$ROOT/.lab
+export LAB ROOT
+host=$LAB/host/usr
+export PATH="$host/bin:$PATH"
+export LD_LIBRARY_PATH="$host/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PYTHONPATH="$(echo "$host"/lib/python*/site-packages)${PYTHONPATH:+:$PYTHONPATH}"
+export QEMU_MODULE_DIR="$host/lib/qemu"
+export BISON_PKGDATADIR="$host/share/bison"

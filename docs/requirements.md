@@ -13,6 +13,7 @@ Ein Administrator wählt auf einem OpenWrt-Gerät einen Dienst, begrenzt dessen 
 5. **Vorschau** zeigt den Paketweg, die Position je neuer Regel, einen verständlichen Satz, UCI-Differenz und mögliche Überschneidungen. Bei geänderten Ausgangsdaten neu laden und vergleichen. Abbrechen hinterlässt keine Änderungen.
 6. **Übernehmen** erzeugt je ausgewähltem Dienst eine reguläre Traffic Rule. Namen auf Kollision prüfen. Erst nach Bestätigung vormerken. Alle ausstehenden Änderungen vor dem gemeinsamen LuCI-Anwenden sichtbar machen.
 7. **Analyse** erklärt für ein Testpaket Richtung, Treffer und übersprungene Regeln. Unbekannte Einflüsse offenlegen. Eine Simulation und eine Messung am laufenden Gerät klar unterscheiden.
+8. **Regelgruppen** fassen mehrere Dienste einer Freigabe im Manager zusammen. In „Traffic Rules“ bleibt jede Regel einzeln sichtbar und bearbeitbar. Die [Gruppenansicht](architecture.md#regelgruppen-und-standard-luci) zeigt aktuelle Werte, gemischte Zustände und fehlende Mitglieder. Benutzer können Regeln gemeinsam bearbeiten, einzeln herauslösen oder die Gruppe ohne Löschung der Regeln auflösen.
 
 ## Abnahmeszenarien
 
@@ -29,6 +30,13 @@ Ein Administrator wählt auf einem OpenWrt-Gerät einen Dienst, begrenzt dessen 
 | A9 | Abbruch, Vorlagenupdate oder Deinstallation | Vorhandene Firewallkonfiguration bleibt erhalten |
 | A10 | Deaktivierte Sperre vor passender Freigabe | Sperre sichtbar überspringen |
 | A11 | Zwei gleichzeitige Bearbeiter | Veraltete Vorschau verwerfen, fremde Änderungen erhalten |
+| A12 | Webserver mit HTTP, HTTPS und QUIC anlegen, anwenden und neu anmelden | Eine Gruppe und genau drei Standardregeln für TCP 80, TCP 443 und UDP 443 bleiben sichtbar. Keine zusätzliche Weiterleitung. |
+| A13 | QUIC in „Traffic Rules“ umbenennen, deaktivieren und verschieben, HTTPS klonen | Nach Neuladen zwei von drei Mitgliedern aktiviert. Name und Position stimmen, Kopie bleibt einzeln. |
+| A14 | Ziel eines Mitglieds extern ändern, ein anderes löschen | Aktuelles Ziel und fehlender Verweis sichtbar. Keine automatische Neuerstellung, Sammelaktion bis zur Klärung gesperrt. |
+| A15 | Zwei Mitglieder deaktivieren, fremde Regel dazwischen, danach Gruppe auflösen | Nur die beiden Aktivierungswerte ändern sich. Reihenfolge und fremde Optionen bleiben erhalten. Auflösen ändert die Firewall-Prüfsumme nicht. |
+| A16 | Eine Regel oder die Zugehörigkeit nach Vorschau ändern, danach Teilfehler beim Vormerken simulieren | Veraltete Vorschau verworfen. Bei Teilfehler tatsächliche Vormerkungen angezeigt, kein Anwenden oder globales Zurücksetzen. |
+| A17 | Gleiche Vorlage zweimal verwenden, dann Zuordnungsdaten unlesbar machen | Zwei unabhängige Gruppen. Ohne Metadaten bleiben alle berechtigten Einzelregeln sichtbar und Gruppenaktionen gesperrt. |
+| A18 | Ein Mitglied herauslösen, danach übrige Gruppenregeln ausdrücklich löschen | Herausgelöste Regel bleibt unverändert. Nur bestätigte Regeln und zugehörige Verweise werden entfernt. |
 
 ## Qualität
 

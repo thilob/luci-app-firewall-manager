@@ -1,4 +1,4 @@
-"""Struktur der statischen LuCI-App 0.1 ohne Buildbaum prüfen."""
+"""Struktur der lesenden LuCI-App ohne Buildbaum prüfen."""
 import json
 import re
 import unittest
@@ -6,6 +6,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[1] / "luci-app-firewall-manager"
 MENU = PACKAGE / "root/usr/share/luci/menu.d/luci-app-firewall-manager.json"
+ACL = PACKAGE / "root/usr/share/rpcd/acl.d/luci-app-firewall-manager.json"
 VIEW = PACKAGE / "htdocs/luci-static/resources/view/firewall-manager.js"
 
 
@@ -26,22 +27,28 @@ class PackageTests(unittest.TestCase):
         self.assertNotIn("depends", page)
         self.assertTrue(VIEW.is_file())
 
-    def test_no_acl_or_backend(self):
-        # 0.1 benötigt weder rpcd-Rechte noch Installationsskripte.
+    def test_read_only_acl(self):
+        acl = json.loads(ACL.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+        self.assertEqual(list(acl), [PACKAGE.name])
+        group = acl[PACKAGE.name]
+        self.assertEqual(set(group), {"description", "read"})
+        self.assertEqual(group["read"], {"uci": ["firewall"]})
         files = {p for p in (PACKAGE / "root").rglob("*") if p.is_file()}
-        self.assertEqual(files, {MENU})
-        self.assertEqual(list(PACKAGE.rglob("*.json")), [MENU])
+        self.assertEqual(files, {MENU, ACL})
+        self.assertEqual(set(PACKAGE.rglob("*.json")), {MENU, ACL})
         makefile = (PACKAGE / "Makefile").read_text(encoding="utf-8")
         self.assertIn("include $(TOPDIR)/feeds/luci/luci.mk", makefile)
+        self.assertIn("call BuildPackage", makefile)
         self.assertRegex(makefile, r"(?m)^LUCI_DEPENDS:=\+luci-base$")
 
-    def test_static_view(self):
+    def test_read_only_view(self):
         source = VIEW.read_text(encoding="utf-8")
         self.assertIn("return view.extend({", source)
-        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view"])
+        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "uci"])
         for handler in ("handleSave", "handleSaveApply", "handleReset"):
             self.assertRegex(source, rf"\b{handler}:\s*null\b")
-        self.assertNotRegex(source, r"\b(?:uci|rpc|fs)\.|\bfetch\s*\(")
+        self.assertEqual(set(re.findall(r"\buci\.(\w+)", source)), {"load", "sections", "changes"})
+        self.assertNotRegex(source, r"\b(?:rpc|fs)\.|\bfetch\s*\(")
 
 
 if __name__ == "__main__":

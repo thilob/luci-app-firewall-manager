@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Lokale Manjaro-Werkzeuge ohne Eingriff in die Systeminstallation.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .lab/{host,downloads}
+pacman -Sp --print-format '%h %l' make gcc patch bison flex qemu-system-x86 qemu-img python-pexpect python-websocket-client > .lab/host.list
+while read -r hash url; do
+    file=".lab/downloads/${url##*/}"
+    if ! echo "$hash  $file" | sha256sum --check --status 2>/dev/null; then
+        curl --retry 2 -fsSL "$url" -o "$file"
+    fi
+    echo "$hash  $file" | sha256sum --check
+    bsdtar -xf "$file" -C .lab/host usr
+done < .lab/host.list
