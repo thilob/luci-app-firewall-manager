@@ -1,0 +1,20 @@
+{
+  "id": "dhcp6-request",
+  "version": 1,
+  "name": "DHCPv6 Anfrage",
+  "category": "Infrastruktur",
+  "family": "ipv6",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "dhcpv6-anfrage",
+      "name": "DHCPv6 Anfrage",
+      "protocol": "udp",
+      "source_port": 546,
+      "destination_port": 547
+    }
+  ]
+}

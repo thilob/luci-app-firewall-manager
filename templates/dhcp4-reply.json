@@ -1,0 +1,20 @@
+{
+  "id": "dhcp4-reply",
+  "version": 1,
+  "name": "DHCPv4 Antwort",
+  "category": "Infrastruktur",
+  "family": "ipv4",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "dhcpv4-antwort",
+      "name": "DHCPv4 Antwort",
+      "protocol": "udp",
+      "source_port": 67,
+      "destination_port": 68
+    }
+  ]
+}

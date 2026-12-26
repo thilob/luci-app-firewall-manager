@@ -1,0 +1,20 @@
+{
+  "id": "ntp",
+  "version": 1,
+  "name": "Uhrzeit",
+  "category": "Infrastruktur",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "ntp",
+      "name": "NTP",
+      "protocol": "udp",
+      "destination_port": 123
+    }
+  ]
+}

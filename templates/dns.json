@@ -1,0 +1,26 @@
+{
+  "id": "dns",
+  "version": 1,
+  "name": "DNS",
+  "category": "Infrastruktur",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "dns-udp",
+      "name": "DNS UDP",
+      "protocol": "udp",
+      "destination_port": 53
+    },
+    {
+      "id": "dns-tcp",
+      "name": "DNS TCP",
+      "protocol": "tcp",
+      "destination_port": 53
+    }
+  ]
+}

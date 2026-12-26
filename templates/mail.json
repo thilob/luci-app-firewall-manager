@@ -1,0 +1,50 @@
+{
+  "id": "mail",
+  "version": 1,
+  "name": "Mailserver",
+  "category": "E-Mail",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "smtp",
+      "name": "SMTP",
+      "protocol": "tcp",
+      "destination_port": 25
+    },
+    {
+      "id": "submission-starttls",
+      "name": "Submission STARTTLS",
+      "protocol": "tcp",
+      "destination_port": 587
+    },
+    {
+      "id": "submission-tls",
+      "name": "Submission TLS",
+      "protocol": "tcp",
+      "destination_port": 465
+    },
+    {
+      "id": "imaps",
+      "name": "IMAPS",
+      "protocol": "tcp",
+      "destination_port": 993
+    },
+    {
+      "id": "pop3s",
+      "name": "POP3S",
+      "protocol": "tcp",
+      "destination_port": 995
+    },
+    {
+      "id": "managesieve",
+      "name": "ManageSieve",
+      "protocol": "tcp",
+      "destination_port": 4190
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "web",
+  "version": 1,
+  "name": "Webserver",
+  "category": "Web",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "http",
+      "name": "HTTP",
+      "protocol": "tcp",
+      "destination_port": 80
+    },
+    {
+      "id": "https",
+      "name": "HTTPS",
+      "protocol": "tcp",
+      "destination_port": 443
+    },
+    {
+      "id": "quic",
+      "name": "QUIC",
+      "protocol": "udp",
+      "destination_port": 443
+    }
+  ]
+}
