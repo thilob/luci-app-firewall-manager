@@ -5,6 +5,8 @@
 'require ui';
 'require firewallmanager.catalog as library';
 'require firewallmanager.matrix as matrix';
+'require firewallmanager.templates as templates';
+'require firewallmanager.conflicts as conflicts';
 
 function value(v) {
 	return (Array.isArray(v) ? v.join(', ') : v) || '—';
@@ -78,7 +80,9 @@ return view.extend({
 		]) ] : this.inventory(data[0], data[1]);
 
 		let wizard;
-		const catalog = library.render(items, state, api => { wizard = api; });
+		const local = templates.collect(state, items);
+		const merged = items?.length ? items.concat(library.entries(local.list.map(entry => entry.data))) : items;
+		const catalog = library.render(merged, state, api => { wizard = api; });
 		const choose = info => {
 			if (!wizard)
 				return null;
@@ -101,15 +105,20 @@ return view.extend({
 		};
 		const panes = E('div', {}, [
 			E('div', { 'data-tab': 'inventory', 'data-tab-title': _('Inventory'), 'data-tab-active': 'true' }, inventory),
+			...(state ? [ E('div', { 'data-tab': 'conflicts', 'data-tab-title': _('Rule analysis') },
+				[ conflicts.render(state.sections) ]) ] : []),
 			E('div', { 'data-tab': 'matrix', 'data-tab-title': _('Zone matrix') }, [ matrix.render(state, choose, matrixDetails) ]),
 			E('div', { 'data-tab': 'library', 'data-tab-title': _('Service library') }, [ catalog ]),
+			E('div', { 'data-tab': 'templates', 'data-tab-title': _('Custom templates') }, [
+				templates.render(state, local, items?.length)
+			]),
 			E('div', { 'data-tab': 'groups', 'data-tab-title': _('Rule groups') }, [ editor.render(state) ])
 		]);
 		const root = E('div', {}, [
 			E('h2', {}, [ _('Firewall Manager') ]),
 			panes,
 			...(state?.writable ? [] : [ E('p', {}, [ _('Read only. Check permissions and group data.') ]) ]),
-			E('small', {}, [ _('Version 0.6'), ' · ', _('Created with vibe coding.') ])
+			E('small', {}, [ _('Version 0.8'), ' · ', _('Created with vibe coding.') ])
 		]);
 		ui.tabs.initTabGroup(panes.childNodes);
 		return root;

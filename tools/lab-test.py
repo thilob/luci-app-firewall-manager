@@ -112,6 +112,8 @@ try:
             catalog = "/www/luci-static/resources/firewallmanager/catalog.json"
             run(f"cp {catalog} /tmp/catalog.orig && sed -i 's/Webserver/Updated/g' {catalog}")
             lab_groups.verify(run, marker, ids)
+            lab_groups.templates(marker)
+            lab_groups.conflicts(marker)
             run(f"cp /tmp/catalog.orig {catalog}")
             if state("Nach Vorlagenwechsel und Sitzungstests") != stored:
                 raise RuntimeError("Persistente Firewall unerwartet geändert")

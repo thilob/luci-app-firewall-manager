@@ -167,6 +167,11 @@ class Browser:
                 self.page(True, True)
 
     def library(self, lang):
+        self.js("""document.querySelector('li[data-tab="conflicts"] a').click()""")
+        wait(lambda: self.js("!!document.querySelector('#fm-conflicts')?.offsetWidth"), 6)
+        if self.js("document.querySelector('#fm-conflicts').innerText.includes('Allow-IGMP')"):
+            raise RuntimeError("IGMP als TCP/UDP-Überschneidung angezeigt")
+        print("Regelanalyse ohne IGMP-Fehlhinweis OK", lang)
         self.js("""document.querySelector('li[data-tab="library"] a').click()""")
         wait(lambda: self.js("!!document.querySelector('#fm-search')?.offsetWidth"), 6)
         selection = "document.querySelectorAll('#fm-library input:checked').length"

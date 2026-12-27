@@ -5,14 +5,18 @@ msgstr "Content-Type: text/plain; charset=UTF-8"
 msgid "%s via %s (%s, %s) to %s."
 msgstr ""
 
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:36
+msgid "A template must contain 1 to 64 services."
+msgstr ""
+
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:72
 msgid "A zone is limited to one IP family."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:146
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:167
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:147
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:160
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "Action"
 msgstr ""
 
@@ -25,20 +29,24 @@ msgid "Administration"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:10
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:119
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:112
 msgid "All addresses"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:110
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:9
+msgid "Allow rule shadowed by an earlier block"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:111
 msgid "Ambiguous reference"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:138
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:139
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:11
 msgid "Any"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:119
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:112
 msgid "Automatic"
 msgstr ""
 
@@ -50,25 +58,25 @@ msgstr ""
 msgid "Blocked destination"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:88
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:89
 msgid "Cancel"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:77
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:79
 msgid ""
 "Cannot read the firewall configuration. Check your permissions and the UCI "
 "configuration."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:36
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:37
 msgid "Cannot verify the current state. Reload before continuing."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
 msgid "Change action"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:32
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:33
 msgid ""
 "Changes staged. Review all pending changes in LuCI before applying them."
 msgstr ""
@@ -79,16 +87,27 @@ msgid ""
 "Selected services are kept."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:92
-msgid "Check possible overlaps with these rules"
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:43
+msgid ""
+"Check service IDs, names, protocol and ports. Use unique IDs and ports from "
+"1 to 65535."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:58
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:205
+msgid "Check template"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:59
 msgid "Check the DHCP role, message type and direction. Relay is unsupported."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:203
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:205
 msgid "Check the group name and reload the inventory."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:30
+msgid ""
+"Check the template ID, version, name, category, family and allowed fields."
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:70
@@ -96,44 +115,65 @@ msgstr ""
 msgid "Check zone names, activation and default policies."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:30
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:19
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:177
+msgid "Choose a JSON template of at most 64 KiB."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:31
 msgid "Choose a direction, an IP family and an action."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:168
+msgid "Choose a rule"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:34
+msgid "Choose distinct directions from input, output and forward."
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:60
 msgid "Clear selection"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:164
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:157
 msgid "Client"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:33
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:34
 msgid ""
 "Configuration changed. Nothing staged. Reload and review the differences."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:89
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:90
 msgid "Confirm and stage"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:89
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:90
 msgid "Confirm deletion and stage"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:11
 msgid "Create rules"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:112
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
 msgid "Created with vibe coding."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:80
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:81
 msgid "Current values"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:164
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:62
+msgid "Custom"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:112
+msgid "Custom templates"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:157
 msgid "DHCP role of the router"
 msgstr ""
 
@@ -153,7 +193,7 @@ msgstr ""
 msgid "DHCPv6 request"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:130
 msgid "Default"
 msgstr ""
 
@@ -161,122 +201,162 @@ msgstr ""
 msgid "Default policy"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:11
 msgid "Delete selected rules"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:158
+msgid "Delete template"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:199
+msgid "Derive from rule"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:197
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:73
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:150
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:159
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "Destination"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:166
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:159
 msgid "Destination address"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:66
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:219
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
 msgid "Destination port"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:163
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:156
 msgid "Destination zone"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
 msgid "Detach members"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:188
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:190
 msgid ""
 "Detaching or dissolving keeps the firewall rules. Deleting removes the "
 "selected rules."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:38
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:40
 msgid "Details"
 msgstr ""
 
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:11
+msgid "Different action shadowed by an earlier rule"
+msgstr ""
+
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:66
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:159
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:152
 msgid "Direction"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
 msgid "Disable"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:137
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:20
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:138
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:22
 msgid "Disabled"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:8
+msgid "Disabled rule skipped"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:11
 msgid "Dissolve group"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:142
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:135
 msgid "Draft only. Reload to refresh the inventory."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:111
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:134
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:153
+msgid "Edit template"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:112
 msgid "Empty group"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:10
 msgid "Enable"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:115
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:137
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:18
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:116
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:138
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:20
 msgid "Enabled"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:197
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:199
 msgid "Enter a group name before reviewing these rules."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:157
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:209
+msgid "Export JSON"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:99
 msgid "External firewall include may change the result."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:43
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:44
 msgid "Failed operation"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:109
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:180
+msgid "File loaded for review. Nothing has been saved."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:118
 #: luci-app-firewall-manager/root/usr/share/luci/menu.d/luci-app-firewall-manager.json:3
 msgid "Firewall Manager"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:27
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:28
 msgid ""
 "For a server behind this router use Port Forwards. No INPUT rule is proposed."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:145
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:154
 msgid "Forward"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:14
+msgid "Fully covered, earlier matches may decide the action"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:202
+msgid "Further matches omitted."
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:5
 msgid "Generally allowed"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:185
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:187
 msgid "Group data unavailable. See individual rules in Inventory."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:157
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:150
 msgid "Group name"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:66
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:165
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:150
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:158
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:159
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "IP family"
 msgstr ""
 
@@ -292,16 +372,32 @@ msgstr ""
 msgid "If this rule matches, it silently drops the packet."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:145
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:198
+msgid "Import JSON"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:97
+msgid "Increase the version before saving an update."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:154
 msgid "Input"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:110
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:25
+msgid "Invalid JSON."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:111
 msgid "Invalid group ID"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:103
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:107
 msgid "Inventory"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:95
+msgid "Keep the original ID when editing a template."
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:176
@@ -324,40 +420,49 @@ msgstr ""
 msgid "Matches"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:95
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:99
 msgid "Matching sections"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:111
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:112
 msgid "Missing rule"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:119
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:120
 msgid "Mixed values"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "Name"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:145
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:154
 msgid "Networks"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:82
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:134
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:197
+msgid "New template"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:83
 msgid "New values"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:87
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:88
 msgid "No changes required."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:57
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:196
+msgid "No custom templates yet."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:59
 msgid "No entries"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:190
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:192
 msgid "No groups. Select multiple services to create one."
 msgstr ""
 
@@ -369,6 +474,16 @@ msgstr ""
 msgid "No named zones available."
 msgstr ""
 
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:226
+msgid "No overlaps found in the rules compared."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:203
+msgid ""
+"Only individual TCP or UDP ports are supported. Addresses, zones, rule names "
+"and actions are omitted. Check free text before export."
+msgstr ""
+
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:162
 msgid ""
 "Only routed traffic is assessed. Local layer 2 traffic can bypass the router."
@@ -378,74 +493,86 @@ msgstr ""
 msgid "Open rule wizard"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:145
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:154
 msgid "Output"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:22
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:12
+msgid "Partial overlap"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:24
 msgid "Pending"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:139
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:148
 msgid "Pending UCI operations"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:133
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:142
 msgid "Pending changes could not be read."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:18
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:19
 msgid "Pending changes in this session"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:134
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:143
 msgid "Pending firewall changes"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:31
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:62
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:65
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:67
 msgid "Port"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:104
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:13
+msgid "Possible overlap, check additional conditions"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:97
 msgid "Preview requires firewall read access."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:110
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:103
 msgid "Preview rules"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:65
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "Protocol"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:161
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:154
 msgid "Public router address to internal server"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:111
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:120
 msgid "Read only. Check permissions and group data."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:131
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:140
 msgid ""
 "Read-only UCI configuration for this session. The running firewall may "
 "differ. A dash means no value was set."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:27
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:63
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:10
+msgid "Redundant rule with the same action"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:28
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:64
 msgid "Reload inventory"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:84
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:85
 msgid "Remove section"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:118
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:111
 msgid "Required for multiple services"
 msgstr ""
 
@@ -453,15 +580,16 @@ msgstr ""
 msgid "Restricted"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:55
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:56
 msgid "Review all LuCI changes"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:198
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:200
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:210
 msgid "Review changes"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:160
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:153
 msgid "Router to zone (OUTPUT)"
 msgstr ""
 
@@ -471,24 +599,32 @@ msgid ""
 "traffic from the current UCI session, not a live packet test."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:57
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:108
+msgid "Rule analysis"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:58
 msgid "Rule changes"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:106
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:115
 msgid "Rule groups"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:158
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:151
 msgid "Rule name or prefix"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:155
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:148
 msgid "Rule preview"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:94
 msgid "Rule with an unsupported action."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:9
+msgid "Save template"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:119
@@ -499,15 +635,15 @@ msgstr ""
 msgid "Select a cell to inspect the path and set the wizard direction."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:36
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:37
 msgid "Select a valid zone for each network endpoint."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:159
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:160
 msgid "Select all"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:25
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:26
 msgid "Select at least one service."
 msgstr ""
 
@@ -519,7 +655,7 @@ msgstr ""
 msgid "Selected"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:164
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:157
 msgid "Server"
 msgstr ""
 
@@ -528,35 +664,45 @@ msgid "Service"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:122
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:105
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:111
 msgid "Service library"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:194
+msgid "Skipped invalid or conflicting templates"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:197
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:66
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:150
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:159
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:162
 msgid "Source"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:166
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:159
 msgid "Source address"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:65
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
 msgid "Source port"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:163
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:156
 msgid "Source zone"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:34
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:35
 msgid "Staging stopped. Earlier changes may be pending."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:38
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:225
+msgid ""
+"Static comparison for TCP and UDP. Other conditions, external rules and "
+"connection state may change the result."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:40
 msgid "Status"
 msgstr ""
 
@@ -564,11 +710,25 @@ msgstr ""
 msgid "Template"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:35
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:204
+msgid "Template JSON"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:124
+msgid "Template storage or the public library is unavailable."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:192
+msgid ""
+"Templates store services only. Editing or deleting a template leaves "
+"existing rules unchanged."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:36
 msgid "The current configuration differs from the requested changes."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:53
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:54
 msgid "The selection is incompatible with this direction or IP family."
 msgstr ""
 
@@ -580,16 +740,21 @@ msgstr ""
 msgid "The zone matrix requires firewall read access."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:77
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:49
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:103
+msgid "This ID is already in use. Choose another ID."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:78
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:50
 msgid "This permits access to the router itself. Check exposure from WAN."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:133
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:218
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:134
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:8
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/packetpath.js:9
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:156
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:157
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:165
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:166
 msgid "This router"
 msgstr ""
 
@@ -597,16 +762,22 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:152
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:161
 msgid "Traffic Rules"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:96
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:224
+msgid ""
+"Traffic Rules numbers follow UCI order. Global rules run before zone rules. "
+"No rules are reordered."
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:100
 msgid "Type"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:140
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:28
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:141
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:30
 msgid "UCI options"
 msgstr ""
 
@@ -614,7 +785,7 @@ msgstr ""
 msgid "Unclear"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:15
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:17
 msgid "Unknown"
 msgstr ""
 
@@ -623,7 +794,8 @@ msgstr ""
 msgid "Unknown IP family."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:155
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/conflicts.js:194
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:164
 msgid "Unnamed rule"
 msgstr ""
 
@@ -631,36 +803,40 @@ msgstr ""
 msgid "Unrecognized activation value."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:111
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/editor.js:112
 msgid "Unsupported rule"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:21
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:22
 msgid "Use a name of up to 48 characters without quotes or backslashes."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:44
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:45
 msgid "Use a single host address matching the selected IP family."
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:112
-msgid "Version 0.6"
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/templates.js:207
+msgid "Valid service definition"
+msgstr ""
+
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:121
+msgid "Version 0.8"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js:7
 msgid "Web server"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:145
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:154
 msgid "Zone"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:149
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:158
 msgid "Zone forwarding"
 msgstr ""
 
 #: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/matrix.js:194
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:104
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:110
 msgid "Zone matrix"
 msgstr ""
 
@@ -668,14 +844,14 @@ msgstr ""
 msgid "Zone policy"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:160
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:153
 msgid "Zone to router (INPUT)"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:161
+#: luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/preview.js:154
 msgid "Zone to zone (FORWARD)"
 msgstr ""
 
-#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:144
+#: luci-app-firewall-manager/htdocs/luci-static/resources/view/firewall-manager.js:153
 msgid "Zones"
 msgstr ""

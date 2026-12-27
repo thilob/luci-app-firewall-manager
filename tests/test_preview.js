@@ -4,8 +4,9 @@ const validation = new Function('baseclass', readFile(arguments[1]))(base);
 const root = 'luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/';
 const library = new Function('baseclass', '_', readFile(root + 'catalog.js'))(base, s => s);
 const items = library.entries(JSON.parse(readFile(arguments[0])));
-const { plan } = new Function('baseclass', '_', 'validation', 'L', readFile(root + 'preview.js'))(
-	base, s => s, validation, { toArray: v => Array.isArray(v) ? v : v.split(/\s+/) });
+const conflicts = new Function('baseclass', '_', 'validation', readFile(root + 'conflicts.js'))(base, s => s, validation);
+const { plan } = new Function('baseclass', '_', 'validation', 'conflicts', readFile(root + 'preview.js'))(
+	base, s => s, validation, conflicts);
 const sections = ['lan', 'dmz', 'iot', 'wan'].map(name => ({ name, '.type': 'zone' }));
 sections.push({ '.type': 'rule', name: 'Allow-DHCP-Renew', src: 'wan', proto: ['udp'], dest_port: '68' },
 	{ '.type': 'rule', name: 'FM-lan-dmz-https', src: 'lan', dest: 'dmz', enabled: '0' });
@@ -35,7 +36,7 @@ function reject(ids, changes, reason) {
 
 const https = ['https'];
 const web = draft(https).rules;
-assert(web.length === 1 && web[0].position === 3 && !web[0].matches.length, 'A1');
+assert(web.length === 1 && web[0].position === 3 && web[0].findings[0].kind === 'disabled', 'A1');
 const rule = web[0].options;
 assert(rule.proto === 'tcp' && rule.dest_port === '443' && rule.dest_ip === form.dest_ip &&
 	rule.src === 'lan' && rule.dest === 'dmz' && rule.name.endsWith('-2'), 'A1 options');
@@ -45,7 +46,7 @@ const req = draft(['dhcpv4-anfrage'], server).rules[0].options;
 assert(req.proto === 'udp' && req.src_port === '68' && req.dest_port === '67' &&
 	!('dest' in req) && !('src_ip' in req), 'A3');
 const reply = draft(['dhcpv4-antwort'], { ...server, src: 'wan', role: 'client' });
-assert(reply.warnings.length && reply.rules[0].matches.join() === 'Allow-DHCP-Renew', 'A4');
+assert(reply.warnings.length && reply.rules[0].findings[0].rule.name === 'Allow-DHCP-Renew', 'A4');
 reject(https, { direction: 'dnat' }, 'Port Forwards');
 reject([], {}, 'service');
 reject(https, { dest_ip: '2001:db8::1' }, 'address');
@@ -110,3 +111,14 @@ assert(dhcp.source.port === '68' && dhcp.destination.port === '67' &&
 	dhcp.protocol === 'UDP' && dhcp.family === 'IPv4', 'DHCP endpoints');
 assert(path.model(output[2].options).family === 'IPv6', 'IPv6');
 print('Paketwege für INPUT, OUTPUT und FORWARD OK');
+
+// Compare planned rules with each other, retaining the UCI positions of disabled rules.
+const service = items.find(i => i.service.id === 'https');
+const pair = plan(sections, [ service, service ], form).rules;
+assert(pair[1].findings.map(f => f.kind).join() === 'disabled,duplicate' &&
+	pair[1].findings[1].index === pair[0].position - 1, 'Redundancy within selection');
+const denied = plan([ ...sections, { '.type': 'rule', name: 'Earlier block', src: 'lan', dest: 'dmz',
+	proto: 'tcp', dest_ip: '192.168.40.0/24', dest_port: '400-500', target: 'DROP' } ], [ service ], form);
+assert(denied.rules[0].findings.map(f => f.kind).join() === 'disabled,hidden' &&
+	denied.rules[0].findings[1].rule.name === 'Earlier block', 'A6 and A10 in preview');
+print('Verdeckung und doppelte Dienste im Entwurf OK');

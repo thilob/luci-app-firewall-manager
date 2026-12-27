@@ -231,4 +231,4 @@ function create(state, draft, label, random = globalThis.crypto) {
 	return freezeCopy({ baseline, action: 'create', operations });
 }
 
-return baseclass.extend({ resolve, snapshot, prepare, differences, create });
+return baseclass.extend({ fingerprint, freezeCopy, resolve, snapshot, prepare, differences, create });

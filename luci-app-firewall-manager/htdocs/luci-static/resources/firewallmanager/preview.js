@@ -1,6 +1,7 @@
 'use strict';
 'require baseclass';
 'require validation';
+'require firewallmanager.conflicts as conflicts';
 'require firewallmanager.editor as editor';
 'require firewallmanager.packetpath as packetpath';
 
@@ -67,17 +68,11 @@ function plan(sections, items, form) {
 		if (service.source_port != null)
 			options.src_port = String(service.source_port);
 
-		// Only flag candidates. Other matches and chain order affect actual coverage.
-		const candidates = rules.filter(rule =>
-			![ '0', 'false', 'off', 'no' ].includes(rule.enabled) &&
-			(!rule.family || rule.family === 'any' || family === 'any' || rule.family === family) &&
-			[ 'src', 'dest' ].every(key => rule[key] === options[key] || (rule[key] === '*' && options[key])) &&
-			(!rule.proto || L.toArray(rule.proto).some(p => [ 'all', 'any', options.proto ].includes(p))) &&
-			(!rule.dest_port || L.toArray(rule.dest_port).includes(options.dest_port))
-		);
-		result.push({ options, position: rules.length + result.length + 1,
-			matches: candidates.map(rule => rule.name || rule['.name']) });
+		result.push({ options, position: rules.length + result.length + 1 });
 	}
+	const reports = conflicts.analyze(rules.concat(result.map(r => r.options)), rules.length);
+	for (const r of result)
+		r.findings = reports[r.position - 1];
 	return { rules: result, warnings: Array.from(warnings) };
 }
 
@@ -88,9 +83,7 @@ function describe(rule) {
 	return E('div', {}, [
 		E('strong', {}, [ '#' + rule.position + ' · ' + o.name + ' · ' + o.target + ' · ' + o.proto.toUpperCase() ]),
 		packetpath.render(o),
-		...(rule.matches.length ? [ E('p', {}, [
-			_('Check possible overlaps with these rules'), ' · ', rule.matches.join(', ')
-		]) ] : []),
+		...(rule.findings.length ? [ conflicts.findings(rule.findings) ] : []),
 		E('pre', {}, [ diff ])
 	]);
 }

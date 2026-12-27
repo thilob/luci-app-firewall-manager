@@ -6,6 +6,7 @@
 'require firewallmanager.staging as staging';
 
 const actions = {
+	saveTemplate: _('Save template'), removeTemplate: _('Delete template'),
 	target: _('Change action'), enable: _('Enable'), disable: _('Disable'), detach: _('Detach members'),
 	dissolve: _('Dissolve group'), delete: _('Delete selected rules'), create: _('Create rules')
 };
@@ -86,7 +87,7 @@ function review(state, draft) {
 	if (!draft.operations.length)
 		nodes.push(E('p', {}, [ _('No changes required.') ]));
 	const cancel = button(_('Cancel'), 'cancel', () => ui.hideModal());
-	const save = button(draft.action === 'delete' ? _('Confirm deletion and stage') : _('Confirm and stage'),
+	const save = button([ 'delete', 'removeTemplate' ].includes(draft.action) ? _('Confirm deletion and stage') : _('Confirm and stage'),
 		'stage', async () => {
 			if (locked)
 				return;
@@ -98,7 +99,7 @@ function review(state, draft) {
 			catch (error) {
 				resultDialog({ status: 'unknown' });
 			}
-		}, draft.action === 'delete' ? 'cbi-button-negative' : 'cbi-button-positive');
+		}, [ 'delete', 'removeTemplate' ].includes(draft.action) ? 'cbi-button-negative' : 'cbi-button-positive');
 	save.disabled = !draft.operations.length;
 	nodes.push(E('div', { 'class': 'button-row' }, [ cancel, ' ', save ]));
 	ui.showModal(actions[draft.action], nodes);
@@ -180,6 +181,7 @@ function groupPanel(state, group) {
 }
 
 return baseclass.extend({
+	review,
 	render(state) {
 		if (!state?.metadata)
 			return E('p', { role: 'alert' }, [ _('Group data unavailable. See individual rules in Inventory.') ]);

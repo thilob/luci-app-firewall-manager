@@ -32,9 +32,9 @@ tools/lab-vm
 
 Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Der automatische Test verwendet einen eigenen Snapshot auf 127.0.0.1 Port 18082. Das Signierskript ersetzt das Paketabbild durch Umbenennen. Bereits gestartete Gäste behalten ihr bisheriges Abbild.
 
-Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18086](http://127.0.0.1:18086/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-18086-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-06` beendet `systemctl --user stop firewall-manager-preview-06` den Dienst.
+Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18088](http://127.0.0.1:18088/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-18088-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-08` beendet `systemctl --user stop firewall-manager-preview-08` den Dienst.
 
-Eine weitere Vorschau lässt sich mit einem freien lokalen Port starten, etwa mit `FM_PREVIEW_PORT=18087 tools/lab-test --preview`. Die Ports 18081 und 18082 sind für die Konsolen-VM und die automatische Abnahme reserviert. Das Protokoll enthält den gewählten Port im Dateinamen.
+Eine weitere Vorschau lässt sich mit einem freien lokalen Port starten, etwa mit `FM_PREVIEW_PORT=18089 tools/lab-test --preview`. Die Ports 18081 und 18082 sind für die Konsolen-VM und die automatische Abnahme reserviert. Das Protokoll enthält den gewählten Port im Dateinamen.
 
 Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
 
@@ -132,7 +132,7 @@ Offline sind unter anderem die Entwürfe für HTTPS, SMTP und IMAPS, DHCP-Rollen
 
 Nach dem SDK-Build und `tools/lab-sign` den vollständigen Durchlauf mit `tools/lab-test --groups` starten. Ohne diesen Schalter beschränkt sich der VM-Test auf Installation, Bestandsvergleich, Vorschau und Deinstallation. Der frühere 0.3-Test mit einem separat geladenen Prototyp und einer Zusatz-ACL ist ersetzt. Die VM verwendet jetzt den installierten Code und die im APK enthaltenen Rechte.
 
-Der Schalter `--groups` ist für den isolierten QEMU-Snapshot bestimmt. Der Test legt darin die synthetischen Zonen dmz und iot an. Er bestätigt die gemeinsame Übernahme der Zonen und der ersten Webgruppe in der Standardansicht von LuCI. Anschließend führt er `fw4 check` aus und startet den Gast innerhalb desselben temporären Snapshots neu. Beim Beenden verwirft QEMU den Snapshot. Die Testsitzungen nach dem Neustart dürfen die gespeicherte Firewall nicht mehr ändern.
+Der Schalter `--groups` ist für den isolierten QEMU-Snapshot bestimmt. Der Test legt darin die synthetischen Zonen dmz und iot an. Er bestätigt die gemeinsame Übernahme der Zonen und der ersten Webgruppe in der Standardansicht von LuCI. Seit 0.7 leitet der Test zusätzlich aus der HTTP-Regel eine Vorlage ab, exportiert sie, prüft ungültige und gültige Importe und bestätigt nach einem Abbruch das Speichern. Dabei vergleicht er die Firewall-Prüfsumme vor und nach dem Anwenden der Vorlage. Anschließend führt er `fw4 check` aus und startet den Gast innerhalb desselben temporären Snapshots neu. Beim Beenden verwirft QEMU den Snapshot. Die Testsitzungen nach dem Neustart dürfen die gespeicherte Firewall nicht mehr ändern.
 
 Chrome verwendet separate Profile für parallele Sitzungen und die verschiedenen Gruppentests. Die Testaufrufe prüfen den lokalen Port und einen über die serielle Konsole bereitgestellten Marker. Die Tests kombinieren Klicks in der App mit LuCI-UCI-Aufrufen im Browser für externe Änderungen. Unter „Traffic Rules“ prüft der Test die tatsächlich gerenderten Zeilen. Umbenennen, Verschieben, Deaktivieren und Klonen erfolgen über das UCI-Modul dieser Seite. Der Teilfehler wird vor dem zweiten Aufruf absichtlich ausgelöst.
 
@@ -153,7 +153,7 @@ Die Testumgebung verwendet OpenWrt 25.12.7 x86-64, den oben genannten SDK-Feed u
 | A17 | Zwei unabhängige Gruppen, fehlende Metadaten und gesondertes Lesekonto |
 | A18 | QUIC herauslösen, übrige Mitglieder löschen und alle erhaltenen Abschnitte vergleichen |
 
-Die VM prüft die gespeicherte Konfiguration und die LuCI-Interaktion. Der Test erzeugt keinen externen Datenverkehr zur Prüfung der Paketfilterwirkung. Die Analyse verdeckter Freigaben und die Simulation aus A6, A7 und A10 gehören zu späteren Meilensteinen.
+Die VM prüft die gespeicherte Konfiguration und die LuCI-Interaktion. Der Test erzeugt keinen externen Datenverkehr zur Prüfung der Paketfilterwirkung. Die statische Prüfung für A6 und A10 folgt in 0.8. Die Simulation aus A7 gehört zu 0.9.
 
 ### Ergebnis vom 26.12.2026
 
@@ -173,8 +173,30 @@ Die erste Ausführung der erweiterten Abnahme endete nach den beiden Sprachtests
 
 Die Wiederholung von `tools/lab-test --groups` endete mit „VM-Abnahme bestanden“. Einschließlich der Gruppentests, der Anmeldung mit Leserechten und der fehlenden Metadaten bestanden alle Prüfungen. Die Firewall-Prüfsumme nach dem Neustart blieb bis einschließlich Deinstallation gleich. Der [WR3000-Build](wr3000.md) enthält 154 Pakete.
 
-## Erster Entwicklungsstand 0.6-r1 vom 26.12.2026
+## Abnahme 0.6-r1 vom 26.12.2026
 
 SDK-Build, Signaturprüfung und `tools/lab-test` waren erfolgreich. Chrome prüfte die Grafik und die Bildunterschrift für INPUT, OUTPUT und FORWARD mit jeweils ACCEPT, DROP und REJECT auf Deutsch und Englisch. Die Quelle und das Ziel, Richtung, Protokoll, IP-Familie und Aktion stimmten überein. Für einen HTTPS-Entwurf wurden zusätzlich die horizontale Darstellung bei 910 Pixeln und die vertikale Darstellung bei 375 Pixeln geprüft. Die Offline-Tests umfassen auch die getrennten DHCP-Ports und IPv6.
 
-Die Firewall-Prüfsumme blieb in der VM bis zur Deinstallation unverändert. Für diesen ersten Stand steht die erneute erweiterte Gruppenabnahme mit Anwenden und Gastneustart noch aus. Der [WR3000-Vergleich](wr3000.md) zeigte 696 Byte mehr im SquashFS als bei 0.5.
+Beim lesenden Test blieb die Firewall-Prüfsumme bis zur Deinstallation unverändert. Die anschließende erweiterte Abnahme mit `tools/lab-test --groups` bestand einschließlich Anwenden, Gastneustart, Lesekonto und Deinstallation. Nach dem Neustart blieb die SHA-256-Prüfsumme der Firewall bis zur Entfernung der Pakete gleich. Der [WR3000-Vergleich](wr3000.md) zeigte 696 Byte mehr im SquashFS als bei 0.5.
+
+## Abnahme 0.7-r1 vom 27.12.2026
+
+Der SDK-Build für OpenWrt 25.12.7 x86-64 und die Signaturprüfung beider APKs waren erfolgreich. Die Testumgebung entspricht 0.6. Die [Größenprüfung für das WR3000-Profil](wr3000.md) ergab 73.791 Byte installiert und 23.578 Byte zusätzlich im SquashFS. Bei der deutschen Vorschau auf Port 18087 prüfte Chrome den Reiter „Eigene Vorlagen“ bei 1.000 und 375 Pixeln Breite. In beiden Fällen passte der Inhalt in den Reiter.
+
+Die Offline-Tests in `tests/test_templates.js` prüfen das Ableiten ohne private Regeldaten, die UTF-8-Dateigröße bis 64 KiB, bis zu 64 Dienste, den Portbereich, ungültige Felder, Kennungskollisionen, die Version und den Schutz fremder Metadaten.
+
+Beim ersten Durchlauf von `tools/lab-test --groups` folgte der Vorlagentest nach dem Neustart mit der Webgruppe. Chrome leitete aus HTTP einen Dienst ab, las den JSON-Export im Browser und importierte ihn wieder. Eine zusätzliche Zieladresse wurde abgewiesen. Ein Abbruch ließ die Sitzung unverändert. Nach dem Anwenden erschien der Vorlagenname mit HTML-Zeichen als Text. Ein Update bei gleicher Version wurde abgewiesen. Mit erhöhter Version zeigte der neue Entwurf Port 8080. Vormerken von Änderung und Löschung ließ bestehende Regeln und Gruppenzuordnungen unverändert. Die Prüfsumme von `/etc/config/firewall` blieb vom Neustart bis zur Deinstallation identisch. Der Durchlauf endete mit „VM-Abnahme bestanden“.
+
+Der zweite vollständige Durchlauf speicherte die Vorlage vor dem Gastneustart. Die Firewall-Prüfsumme blieb beim Anwenden der Vorlage unverändert. Nach dem Neustart waren die Vorlage und die Webgruppe vorhanden. Auflösen und Löschen der Gruppe ließen die Vorlage in den jeweiligen Testsitzungen bestehen. Das Lesekonto hatte keine Schaltflächen zum Speichern oder Löschen von Vorlagen. Chrome merkte aus der eigenen Vorlage eine einzelne TCP-Regel für Port 80 vor. Das Ändern der Vorlage auf Port 8080 und ihr anschließendes Löschen ließen die Kopie auf Port 80 und alle übrigen Regeln unverändert. Der zweite Durchlauf bestand einschließlich Deinstallation.
+
+## Regelanalyse 0.8 vom 27.12.2026
+
+Ausgangspunkt war der Arbeitsbaum mit 0.7 auf Basis von `16210a6`. Referenzklone OpenWrt `1e7005674e`, LuCI `28ad5ea43a` und firewall4 `59a9db8`. Für den SDK-Feed gelten weiterhin LuCI `4574ce50db` und firewall4 `b6e5157527`. Die Unterschiede in `validation.js` betreffen die verwendeten Funktionen `parseIPv4` und `parseIPv6` nicht. Die beiden firewall4-Stände stimmen bei der Auswahl der Filterketten, der Position der globalen Filterregeln, der TCP/UDP-Voreinstellung und dem Format von Portbereichen überein.
+
+Bei der ersten Sichtprüfung von 0.8-r1 zeigte der Manager einen falschen Hinweis für IGMP und UDP an. 0.8-r2 schließt reine Fremdprotokolle aus dem TCP/UDP-Vergleich aus. Der Browsertest prüft die Standardregel Allow-IGMP in beiden Sprachen. Die Offline-Abnahme umfasst 58 Fälle in `tests/test_conflicts.js` und zusätzliche Entwurfstests in `tests/test_preview.js`. Dazu gehören deaktivierte und globale Regeln, IPv4/IPv6, CIDR, Portlisten und Bereiche, unterschiedliche Aktionen, ungeklärte Bedingungen und doppelte Dienste in derselben Auswahl.
+
+Für A6 und A10 legt `tools/lab-test --groups` nur in der LuCI-Testsitzung eine Sperre von IoT nach DMZ für TCP 400 bis 500 und das Zielnetz 192.168.40.0/24 an. Der Assistent plant HTTPS für 192.168.40.10. Danach kommt die passende Freigabe zur Sitzung hinzu. Die Prüfung erwartet in beiden Sprachen einen Verweis auf die Sperre. Nach Deaktivierung muss die Analyse die Sperre als übersprungen kennzeichnen und eine weitere identische Freigabe als redundant melden. Vor und nach der Analyse werden Sitzung und Regelreihenfolge geprüft. Die synthetische Sperre und die Freigabe werden nicht angewendet.
+
+Beide Durchläufe von `tools/lab-test --groups` für 0.8-r1 und 0.8-r2 endeten mit „VM-Abnahme bestanden“. Für 0.8-r2 waren SDK-Build, Signaturprüfung, Installation über LuCI, Sprachtests, A6 und A10, Abgleich mit Traffic Rules, Gastneustart, Vorlagen- und Gruppentests, Lesekonto und Deinstallation erfolgreich. Die Firewall-Prüfsumme nach dem Neustart blieb bis einschließlich Deinstallation unverändert. Die vor der Anmeldung protokollierte Ablehnung eines UCI-Lesezugriffs tritt auch bei der Standardansicht auf. Die angemeldeten Ansichten bestanden die Browserprüfung.
+
+In der separaten Vorschau auf Port 18088 passte die deutsche Regelanalyse bei 1.000 und 375 Pixeln in den verfügbaren Platz. Beim unveränderten Standardbestand erschien kein Konflikthinweis. Für eine DHCPv4-Antwort vom WAN zum Router mit Rolle Client, IPv4 und ACCEPT zeigte die Vorschau eine redundante Freigabe mit Verweis auf „#1 · Allow-DHCP-Renew“. Es wurde keine Regel gespeichert. Der [WR3000-Vergleich](wr3000.md) ergab 26.506 Byte Mehrbedarf im SquashFS.

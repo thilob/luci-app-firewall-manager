@@ -16,4 +16,4 @@ release=$(sed -n 's/^PKG_RELEASE:=//p' "$makefile")
 packages=(luci-app-firewall-manager-"$version"-r"$release".apk luci-i18n-firewall-manager-de-"$version"-r"$release".apk)
 
 # Separate Ports für parallele Vorschauen, 18081 und 18082 bleiben reserviert.
-export FM_PREVIEW_PORT=${FM_PREVIEW_PORT:-18086}
+export FM_PREVIEW_PORT=${FM_PREVIEW_PORT:-18088}

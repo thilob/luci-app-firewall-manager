@@ -138,7 +138,15 @@ def create(run):
         concurrent.stage("stale")
         check(not concurrent.js("return (await read()).changes.firewall"), "A11")
         print("A1–5, A8, A9, A11, A12 applied OK")
-        return marker, ids
+    before = run("sha256sum /etc/config/firewall")
+    import_template(marker, ids[0])
+    check(run("sha256sum /etc/config/firewall") == before, "Template import changed firewall")
+    return marker, ids
+
+
+def metadata_content(rows):
+    # Removing a group shifts the positional index of every following section.
+    return [{key: value for key, value in row.items() if key != ".index"} for row in rows]
 
 
 def verify(run, marker, ids):
@@ -146,6 +154,8 @@ def verify(run, marker, ids):
         m = Manager(browser, marker)
         state = m.js("return read()")
         check(state["metadata"][0]["member"] == ids, "A12 reboot")
+        templates_only = [row for row in state["metadata"] if row[".type"] == "template"]
+        check(len(templates_only) == 1 and templates_only[0][".name"] == "fm_t_tcp_80", "Template reboot")
         m.tab("matrix")
         m.click('#fm-matrix [data-src="lan"][data-dest="dmz"]')
         check(browser.js("document.querySelector('#fm-matrix [aria-pressed=true]').dataset.status") == "limited",
@@ -203,7 +213,7 @@ def verify(run, marker, ids):
         m.members([], "dissolve")
         m.stage()
         dissolved = m.load()
-        check(after["sections"] == dissolved["sections"] and not dissolved["metadata"], "A15 dissolve")
+        check(after["sections"] == dissolved["sections"] and metadata_content(dissolved["metadata"]) == metadata_content(templates_only), "A15 dissolve")
         print("A15 OK")
 
     with chrome() as browser:
@@ -226,7 +236,7 @@ def verify(run, marker, ids):
         m.preview(WEB, group="Web 2")
         m.action("create")
         m.stage()
-        groups = m.load()["metadata"]
+        groups = [row for row in m.load()["metadata"] if row[".type"] == "group"]
         check(len(groups) == 2 and not set(groups[0]["member"]).intersection(groups[1]["member"]), "A17")
         print("A17 independent groups OK")
 
@@ -242,7 +252,7 @@ def verify(run, marker, ids):
         keep = [r for r in before["sections"] if r[".name"] not in ids[:2]]
         for row in keep + after["sections"]:
             row.pop(".index", None)
-        check(not after["metadata"] and keep == after["sections"], "A18")
+        check(metadata_content(after["metadata"]) == metadata_content(templates_only) and keep == after["sections"], "A18")
         print("A18 OK")
 
     with chrome() as browser:
@@ -293,7 +303,8 @@ def verify(run, marker, ids):
         m = Manager(browser, marker)
         check(not m.js("return (await read()).writable"), "Restricted account")
         m.preview(WEB)
-        check(browser.js("!document.querySelector('[data-action=create], [data-action=delete]')"),
+        check(browser.js("""!document.querySelector('[data-action=create], [data-action=delete], '
+                        + '[data-template-action=review], [data-template-action=remove]')"""),
               "Read-only controls")
         print("Read-only login OK")
 
@@ -307,3 +318,128 @@ def verify(run, marker, ids):
     finally:
         run("mv /tmp/fm-metadata /etc/config/firewall_manager")
     print("A17 fallback OK")
+
+
+def import_template(marker, http_id):
+    """Only template metadata is applied. Compare every firewall section."""
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        initial = m.js("return read()")
+        m.tab("templates")
+        rules = [s[".name"] for s in initial["sections"] if s[".type"] == "rule"]
+        browser.js(f"document.querySelector('#fm-template-rule').value = '{rules.index(http_id)}'")
+        m.click('[data-template-action="derive"]')
+        exported = m.js("""
+            const anchor = HTMLAnchorElement.prototype;
+            const click = anchor.click;
+            let file;
+            try {
+                anchor.click = function() { file = fetch(this.href).then(response => response.json()); };
+                document.querySelector('[data-template-action="download"]').click();
+                return await file;
+            } finally { anchor.click = click; }
+        """)
+        check(exported["services"][0]["destination_port"] == 80 and
+              "192.168" not in str(exported) and "Test-http" not in str(exported), "Export leaked rule data")
+        exported["name"] = "Example <b>Web</b>"
+
+        def upload(data):
+            browser.js("""(() => {
+                const input = document.querySelector('#fm-template-file');
+                const transfer = new DataTransfer();
+                transfer.items.add(new File([%s], 'service.json', {type: 'application/json'}));
+                input.files = transfer.files;
+                input.dispatchEvent(new Event('change'));
+            })()""" % json.dumps(json.dumps(data)))
+
+        upload({**exported, "dest_ip": "192.0.2.1"})
+        wait(lambda: browser.js("document.querySelector('#fm-template-message').textContent.includes('Check')"))
+        upload(exported)
+        wait(lambda: browser.js("document.querySelector('#fm-template-message').textContent.includes('loaded')"))
+        m.click('[data-template-action="review"]')
+        m.action("cancel")
+        check(initial == m.js("return read()"), "Import or cancellation changed configuration")
+        m.click('[data-template-action="review"]')
+        m.stage()
+        staged = m.js("return read()")
+        check(list(staged["changes"]) == ["firewall_manager"] and staged["sections"] == initial["sections"],
+              "Template touched firewall")
+        m.apply()
+        print("Custom template import and apply OK")
+
+
+def templates(marker):
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        initial = m.js("return read()")
+        initial["metadata"] = [s for s in initial["metadata"] if s[".type"] != "template"]
+        check(browser.js("""document.querySelector('[data-template="tcp-80"] strong').textContent ===
+            'Example <b>Web</b>' && !document.querySelector('#fm-templates b')"""), "Template rendering")
+        check("option dest_port '80'" in m.preview(["tcp-80"]), "Custom service missing")
+        m.action("create")
+        m.stage()
+        copied = m.load()["sections"]
+        check(len(copied) == len(initial["sections"]) + 1 and copied[-1]["dest_port"] == "80" and
+              copied[-1]["proto"] == "tcp", "Custom service was not copied")
+        initial["sections"] = copied
+        m.tab("templates")
+        m.click('[data-template-action="edit"]')
+        m.click('[data-template-action="review"]')
+        check(browser.js("document.querySelector('#fm-template-message').textContent.includes('version')"),
+              "Version check")
+        browser.js("""(() => {
+            const field = document.querySelector('#fm-json');
+            const data = JSON.parse(field.value);
+            data.version++;
+            data.services[0].destination_port = 8080;
+            field.value = JSON.stringify(data);
+        })()""")
+        m.click('[data-template-action="review"]')
+        m.stage()
+        check(m.load()["sections"] == initial["sections"], "Template update changed firewall")
+        check("option dest_port '8080'" in m.preview(["tcp-80"]), "Updated template not loaded")
+        m.tab("templates")
+        m.click('[data-template-action="remove"]')
+        m.stage()
+        final = m.load()
+        check(final["sections"] == initial["sections"] and final["metadata"] == initial["metadata"],
+              "Template removal changed rules or group")
+        check(not browser.errors, str(browser.errors))
+        print("Custom templates: derive, export, import, reject, cancel, apply, edit, remove and A9 OK")
+
+
+def conflicts(marker):
+    """Use only the session overlay in the disposable guest."""
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        initial = m.js("return read()")
+        pos = 1 + sum(s[".type"] == "rule" for s in initial["sections"])
+        m.js("""await uci.callAdd('firewall','rule','fm_test_deny',{
+            name:'Test deny',src:'iot',dest:'dmz',family:'ipv4',proto:'tcp',
+            dest_ip:'192.168.40.0/24',dest_port:'400-500',target:'DROP'});""")
+        before = m.load()
+        m.preview(["https"], src="iot")
+        check(browser.js("""document.querySelector('#fm-result [data-finding=hidden]')?.innerText
+              .includes('Test deny')"""), "A6 preview")
+        check(before == m.js("return read()"), "A6 preview changed configuration")
+        m.js("""await uci.callAdd('firewall','rule','fm_test_allow',{
+            name:'Test allow',src:'iot',dest:'dmz',family:'ipv4',proto:'tcp',
+            dest_ip:'192.168.40.10',dest_port:'443',target:'ACCEPT'});""")
+        selector = f'#fm-conflicts [data-rule-index="{pos + 1}"]'
+        for lang, word in (("en", "shadowed"), ("de", "verdeckt")):
+            browser.page(True, True, lang)
+            m.tab("conflicts")
+            finding = browser.js(f"""document.querySelector('{selector} [data-finding=hidden]')?.innerText""")
+            check(finding and f"#{pos} " in finding and "Test deny" in finding and word in finding,
+                  f"A6 analysis {lang}: {finding}")
+        m.js("await uci.callSet('firewall','fm_test_deny',{enabled:'0'});")
+        before = m.load()
+        m.tab("conflicts")
+        check(browser.js(f"""document.querySelector('{selector} [data-finding=disabled]')?.innerText
+            .includes('Test deny') && !document.querySelector('{selector} [data-finding=hidden]')"""), "A10")
+        m.preview(["https"], src="iot")
+        kinds = browser.js("Array.from(document.querySelectorAll('#fm-result [data-finding]'), e => e.dataset.finding)")
+        check(kinds == ["disabled", "duplicate"], f"A10 preview: {kinds}")
+        check(before == m.js("return read()"), "Analysis changed UCI")
+        check([row[0] for row in m.standard()[-2:]] == ["fm_test_deny", "fm_test_allow"], "Rule order")
+        print("A6 and A10, redundancy, both languages and Traffic Rules order OK")

@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Die [VM-Abnahmen für 0.1 bis 0.5](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Für 0.6 ist die Paketweg-Vorschau im Regelassistenten in Arbeit. Jede Stufe setzt die Abnahme der vorherigen voraus.
+Die [VM-Abnahmen für 0.1 bis 0.8](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Als Nächstes folgt die Simulation in 0.9. Jede Stufe setzt die Abnahme der vorherigen voraus.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|
@@ -10,8 +10,8 @@ Die [VM-Abnahmen für 0.1 bis 0.5](labor.md) auf OpenWrt 25.12.7 x86-64 sind bes
 | 0.4 | Assistent, Standard-Traffic-Rules und [Regelgruppen](architecture.md#regelgruppen-und-standard-luci) | A1 bis A5, A8, A9 und A11 bis A18 in isolierter VM |
 | 0.5 | Zonenmatrix | 31 Pfade offline, acht Zellen pro Sprache in der VM, LAN → DMZ nach Neustart mit Traffic Rules abgeglichen |
 | 0.6 | Paketweg und Regelvorschau | Text und Grafik stimmen für INPUT, OUTPUT und FORWARD überein |
-| 0.7 | Eigene Vorlagen | Export, Import, ungültige Daten ablehnen, A9 |
-| 0.8 | Konflikte und Redundanzen | A6 und A10, keine automatische Umordnung |
+| 0.7 | Eigene Vorlagen | Ableiten, Export, Import, ungültige Daten ablehnen, Versionen und A9 |
+| 0.8 | Konflikte und Redundanzen | 58 Offline-Fälle, A6 und A10 in beiden Sprachen, unveränderte Reihenfolge in Traffic Rules |
 | 0.9 | Simulation | A7, NEW und ESTABLISHED getrennt mit VM-Ergebnissen vergleichen |
 | 1.0 | Freigabekandidat | Regressionstests, Übersetzungen, Lizenz, Kompatibilitätsmatrix und Jenkins-Build |
 

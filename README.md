@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Der Entwicklungsstand 0.6 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Der Entwicklungsstand 0.8 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -9,6 +9,14 @@ Der Entwicklungsstand 0.6 von `luci-app-firewall-manager` zeigt unter **Netzwerk
 1. Den gemeinsamen Ordner mit `openwrt`, `luci`, `firewall4` und `firewall-manager` öffnen.
 2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
 3. Für den Paketbau und die VM-Tests das [Labor einrichten](docs/labor.md).
+
+## Regelanalyse in 0.8
+
+Der Reiter **Regelanalyse** zeigt Überschneidungen zwischen Verkehrsregeln. In der **Regelvorschau** erscheinen die Hinweise für jeden neu geplanten Dienst. Die Nummern verweisen auf die Reihenfolge unter **Traffic Rules**. Globale Regeln können in firewall4 vor einer Zonenregel mit kleinerer Nummer greifen.
+
+Beispiel für LAN → DMZ mit TCP und IPv4. Eine frühere DROP-Regel für das Zielnetz `192.168.40.0/24` und die Ports `400-500` verdeckt eine spätere HTTPS-Freigabe an `192.168.40.10`. Ist die Sperre deaktiviert, wird sie sichtbar übersprungen. Eine weitere Freigabe mit identischem Geltungsbereich und gleicher Aktion wäre redundant.
+
+Die Prüfung verändert weder Regeln noch Reihenfolge. Teilweise Überschneidungen und unklare Bedingungen sind Hinweise zur manuellen Prüfung. Die [statische Analyse](docs/architecture.md#regelanalyse-in-08) kann keine Erreichbarkeit garantieren.
 
 ## Zonenmatrix
 
@@ -20,13 +28,22 @@ Die Farben und Beschriftungen beschreiben die [Konfiguration für neue Verbindun
 
 ## Dienste und Regelvorschau
 
-Im Reiter **Dienstbibliothek** lassen sich 21 Dienste aus elf Vorlagen einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
+Im Reiter **Dienstbibliothek** lassen sich 21 mitgelieferte Dienste aus elf Vorlagen sowie eigene Dienste einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
 
 Unter **Regelvorschau** Richtung, Zonen, IP-Familie und Aktion wählen. Optional einzelne Hostadressen eintragen. Das Ergebnis zeigt je Dienst einen UCI-Entwurf mit Position und möglichen Überschneidungen. Der Entwurf bleibt im Browser und verschwindet beim Neuladen. In **Traffic Rules** ändert sich damit noch nichts.
 
 ### Paketweg in 0.6
 
 Die Vorschau zeigt je Dienst die Quelle, die Firewallentscheidung und das Ziel. Bei INPUT ist der Router das Ziel, bei OUTPUT die Quelle. Bei FORWARD verläuft der Weg zwischen Zonen. Ein unterbrochener Pfeil und die Beschriftung „Gesperrtes Ziel“ markieren DROP und REJECT. Die Erklärung beschreibt die Wirkung bei einem Treffer. Ob die Regel tatsächlich erreicht wird, hängt unter anderem von früheren Regeln ab.
+
+## Eigene Vorlagen in 0.7
+
+1. **Eigene Vorlagen** öffnen. Eine vorhandene TCP- oder UDP-Regel mit einzelnem Zielport auswählen und **Aus Regel ableiten** anklicken. Alternativ mit dem Beispiel beginnen oder eine JSON-Datei bis 64 KiB importieren.
+2. Im JSON-Editor Kennung, Namen, Richtung und Dienste prüfen. Das Ableiten entfernt Adressen, Zonennamen, Regelnamen, Kommentare und Aktionen. Vor **JSON exportieren** selbst eingegebene Freitexte auf vertrauliche Angaben prüfen.
+3. **Änderungen prüfen** und die Vorlage bestätigen. Der Import allein speichert nichts. Nach dem Vormerken steht die Vorlage in der Dienstbibliothek zur Verfügung. Zum dauerhaften Speichern die LuCI-Änderungen prüfen und anwenden.
+4. Zum Aktualisieren **Vorlage bearbeiten** wählen, die Kennung beibehalten und die Version erhöhen. Beim Löschen oder Ändern bleiben vorhandene Regeln in **Traffic Rules** erhalten.
+
+Die [Formatgrenzen und die Speicherung](docs/architecture.md#eigene-vorlagen-in-07) sind in der Architektur beschrieben.
 
 ## Regeln und Gruppen bearbeiten
 
