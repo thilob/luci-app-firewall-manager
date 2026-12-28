@@ -443,3 +443,146 @@ def conflicts(marker):
         check(before == m.js("return read()"), "Analysis changed UCI")
         check([row[0] for row in m.standard()[-2:]] == ["fm_test_deny", "fm_test_allow"], "Rule order")
         print("A6 and A10, redundancy, both languages and Traffic Rules order OK")
+
+
+def measure_input(run):
+    """Count accepted packets after fw4 in the guest. The table contains no packet verdict."""
+    import re
+    import socket
+
+    def endpoint(field):
+        address, port = field.split(":")
+        return socket.inet_ntoa(bytes.fromhex(address[-8:])[::-1]), str(int(port, 16))
+
+    run("nft add table inet fm_lab")
+    try:
+        run("nft 'add chain inet fm_lab observe { type filter hook input priority 10; policy accept; }'")
+        for state in ("new", "established"):
+            run(f"nft add rule inet fm_lab observe tcp dport 80 ct state {state} counter")
+        with socket.create_connection(("127.0.0.1", 18082), timeout=15) as conn:
+            # QEMU may accept the host socket before the guest completes its handshake.
+            deadline = time.monotonic() + 10
+            while True:
+                rows = run("cat /proc/net/tcp /proc/net/tcp6").splitlines()
+                connections = [row.split() for row in rows if len(row.split()) >= 4 and
+                               row.split()[1].endswith(":0050") and row.split()[3] == "01"]
+                if connections or time.monotonic() >= deadline:
+                    break
+                time.sleep(0.2)
+            check(len(connections) == 1, f"Expected one test connection, found {len(connections)}")
+            src_ip, src_port = endpoint(connections[0][2])
+            dest_ip, dest_port = endpoint(connections[0][1])
+            conn.sendall(b"GET /fm-lab-token HTTP/1.0\r\nHost: localhost\r\n\r\n")
+            check(b"200" in conn.recv(512).splitlines()[0], "HTTP input failed")
+        counters = run("nft list chain inet fm_lab observe")
+        for state in ("new", "established"):
+            check(re.search(rf"ct state {state} counter packets [1-9]", counters), counters)
+        print("VM INPUT counters", re.findall(r"ct state (\w+) counter packets (\d+)", counters))
+        return dict(src="lan", dest="", family="ipv4", proto="tcp", src_ip=src_ip,
+                    src_port=src_port, dest_ip=dest_ip, dest_port=dest_port)
+    finally:
+        run("nft delete table inet fm_lab")
+
+
+def simulation(run, marker):
+    # A listening uhttpd process does not guarantee LAN reachability after reboot.
+    from http.client import HTTPConnection, HTTPException
+    deadline = time.monotonic() + 90
+    while True:
+        probe = HTTPConnection("127.0.0.1", 18082, timeout=4)
+        try:
+            probe.request("GET", "/fm-lab-token", headers={"Connection": "close"})
+            response = probe.getresponse()
+            check(response.status == 200 and response.read().strip() == marker.encode(), "Wrong VM")
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+        finally:
+            probe.close()
+    packet = measure_input(run)
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        initial = m.js("return read()")
+
+        def simulate(fields, external=False):
+            m.tab("simulation")
+            return m.js("""for (const [k,v] of Object.entries(%s)) {
+                    const el = document.getElementById('fm-sim-' + k);
+                    el.value = v;
+                    el.dispatchEvent(new Event('input', { bubbles:true }));
+                }
+                const output = document.querySelector('#fm-sim-result');
+                if (output.textContent) throw new Error('Stale simulation');
+                document.querySelector('#fm-sim-external').checked = %s;
+                document.querySelector('#fm-sim-run').click();
+                return [Array.from(output.querySelectorAll('[data-state]'), el => el.dataset.verdict),
+                        output.textContent];""" % (json.dumps(fields), json.dumps(external)))
+
+        for lang in ("en", "de"):
+            browser.page(True, True, lang)
+            pair, message = simulate(packet)
+            check(pair == ["ACCEPT", "ACCEPT"] and "INPUT" in message, message)
+            pair, message = simulate(packet, True)
+            check(pair == ["?", "?"] and ("externe" in message or "external" in message), message)
+        check(initial == m.js("return read()"), "Simulation changed configuration")
+        m.js("""await uci.callAdd('firewall','rule','fm_lab_deny',{
+            name:'Lab deny',src:'lan',dest:'dmz',proto:'tcp',dest_port:'8443',target:'DROP'});""")
+        before = m.load()
+        probe = dict(packet, dest="dmz", dest_ip="192.168.40.10", dest_port="8443")
+        pair, message = simulate(probe)
+        check(pair == ["DROP", "ACCEPT"] and "Lab deny" in message and "FORWARD" in message, message)
+        pair, message = simulate(dict(probe, dest_port="443"))
+        check(pair == ["ACCEPT", "ACCEPT"] and "Test-https" in message, message)
+        check(before == m.js("return read()"), "Simulation changed staging")
+        m.js("""await uci.callAdd('firewall','include','fm_lab_external',{
+            type:'nftables',path:'/tmp/fm-lab-example.nft'});""")
+        m.load()
+        pair, message = simulate(probe)
+        check(pair == ["?", "?"] and "external" in message, message)
+        print("A7, NEW and ESTABLISHED simulation vs VM counters, staged rules and both languages OK")
+
+
+def routing(run, marker):
+    """Apply a restricted test group only in the throwaway guest, after the persistence checks."""
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        initial = m.js("return read()")
+        result = m.preview(["bgp", "rip", "ospfv2", "eigrp", "pim", "vrrp"], direction="input",
+                           src="lan", src_ip="192.0.2.10", dest_ip="", target="DROP",
+                           group="Routing", prefix="Lab")
+        check(result.count("config rule") == 6 and result.count("option dest_port") == 2 and
+              "IP 89" in result and "undefined" not in result, result)
+        m.action("create")
+        m.stage()
+        staged = m.js("return read()")
+        old = {s[".name"] for s in initial["sections"]}
+        rules = [s for s in staged["sections"] if s[".name"] not in old]
+        check([(s["proto"], s.get("dest_port")) for s in rules] ==
+              [("tcp", "179"), ("udp", "520"), ("89", None), ("88", None), ("103", None), ("112", None)],
+              "Routing service mapping")
+        ids = [s[".name"] for s in rules]
+        check(staged["metadata"][-1]["member"] == ids, "Routing group members")
+        m.apply()
+    run("fw4 check")
+    generated = run("fw4 print | grep 'Lab-'")
+    for number in ("88", "89", "103", "112"):
+        check(f"meta l4proto {number} " in generated, generated)
+    check("tcp dport 179" in generated and "udp dport 520" in generated, generated)
+    with chrome() as browser:
+        m = Manager(browser, marker)
+        m.tab("simulation")
+        pair = m.js("""for (const [k,v] of Object.entries({src:'lan',dest:'',proto:'89',
+            src_ip:'192.0.2.10',dest_ip:'224.0.0.5'})) {
+                const f = document.getElementById('fm-sim-' + k);
+                f.value = v;
+                f.dispatchEvent(new Event('change', {bubbles:true}));
+            }
+            document.querySelector('#fm-sim-run').click();
+            return [document.querySelector('#fm-sim-src_port').closest('.cbi-value').hidden,
+                    document.querySelector('#fm-sim-dest_port').closest('.cbi-value').hidden,
+                    document.querySelector('#fm-sim-result [data-state=NEW]')?.dataset.verdict];""")
+        check(pair == [True, True, "DROP"], f"OSPF simulation: {pair}")
+        check([r[0] for r in m.standard()[-6:]] == ids, "Routing rule order in Traffic Rules")
+    print("BGP, RIP, OSPF, EIGRP, PIM, VRRP group, fw4 check, simulation and Traffic Rules OK")

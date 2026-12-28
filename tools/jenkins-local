@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# One-shot Jenkins core build. Only run for trusted local sources.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${JENKINS_WAR:?Set JENKINS_WAR to the absolute path of a local Jenkins WAR}"
+[[ "$JENKINS_WAR" = /* && -f "$JENKINS_WAR" ]]
+export FM_REFERENCES="${FM_REFERENCES:-$(realpath ..)}"
+export FM_CACHE="${FM_CACHE:-$PWD/.lab}"
+mkdir -p .lab
+JENKINS_HOME=$(mktemp -d "$PWD/.lab/jenkins.XXXXXX")
+export JENKINS_HOME
+echo "Jenkins home: $JENKINS_HOME"
+mkdir -p "$JENKINS_HOME"/{init.groovy.d,workspace/rc}
+if [[ ${1:-} == --snapshot ]]; then
+    export GIT_COMMIT="snapshot-based-on-$(git rev-parse HEAD)"
+    git ls-files -co --exclude-standard -z -- luci-app-firewall-manager templates template-schema.json \
+        tests tools LICENSE Jenkinsfile | tar --null -T - -cf - | tar -xf - -C "$JENKINS_HOME/workspace/rc"
+else
+    revision=$(git rev-parse --verify --end-of-options "${1:-HEAD}^{commit}")
+    export GIT_COMMIT=$revision
+    git archive "$revision" | tar -xf - -C "$JENKINS_HOME/workspace/rc"
+fi
+cat > "$JENKINS_HOME/init.groovy.d/build.groovy" <<'GROOVY'
+import jenkins.model.Jenkins
+import hudson.model.*
+import hudson.tasks.*
+def j = Jenkins.get()
+j.updateCenter.sites.clear()
+j.setNumExecutors(1)
+def job = j.createProject(FreeStyleProject, "rc")
+job.buildersList.add(new Shell('tools/ci-build'))
+job.publishersList.add(new ArtifactArchiver('.lab/artifacts/*'))
+job.save()
+def pending = job.scheduleBuild2(0)
+Thread.start {
+    def build = pending.get()
+    println "Jenkins result: " + build.result
+    System.exit(build.result == Result.SUCCESS ? 0 : 1)
+}
+GROOVY
+cd "$JENKINS_HOME"
+exec timeout 60m "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Djava.awt.headless=true \
+    -Djenkins.install.runSetupWizard=false -Dhudson.model.UpdateCenter.never=true \
+    -jar "$JENKINS_WAR" --httpPort=-1 --httpUnixDomainPath=./controller.sock

@@ -1,7 +1,8 @@
 'use strict';
+load('tests/protocol_helpers.js');
 const baseclass = { extend: obj => obj };
-const groups = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))(baseclass);
-const staging = new Function('baseclass', 'groups', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/staging.js'))(baseclass, groups);
+const groups = withProtocols('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))(baseclass);
+const staging = withProtocols('baseclass', 'groups', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/staging.js'))(baseclass, groups);
 const id = 'fm_g_' + '1'.repeat(32);
 const member = ['1', '2', '3'].map(n => 'fm_r_' + n.repeat(32));
 const initial = {

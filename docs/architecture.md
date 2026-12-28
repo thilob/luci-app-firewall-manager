@@ -29,7 +29,7 @@ Die Statusspalte zeigt die Aktivierung laut Konfiguration und zusätzlich sichtb
 
 ## Lesende Vorschau in 0.3-r2
 
-`catalog.js` verwaltet die Auswahl im Browser anhand von Vorlagen- und Dienst-ID. Suchwörter werden gemeinsam ausgewertet. Reine Zahlen müssen einen Quell- oder Zielport exakt treffen. Die Vorschau in `preview.js` verarbeitet den beim Seitenaufruf eingelesenen Bestand und die Auswahl in Klickreihenfolge. Änderungen an Entwurfsfeldern oder Auswahl verwerfen das Ergebnis. Der Suchfilter verändert die Auswahl nicht.
+`catalog.js` verwaltet die Auswahl im Browser anhand von Vorlagen- und Dienst-ID. Suchwörter werden gemeinsam ausgewertet. Reine Zahlen müssen einen Quellport, Zielport oder eine IP-Protokollnummer exakt treffen. Die Vorschau in `preview.js` verarbeitet den beim Seitenaufruf eingelesenen Bestand und die Auswahl in Klickreihenfolge. Änderungen an Entwurfsfeldern oder Auswahl verwerfen das Ergebnis. Der Suchfilter verändert die Auswahl nicht.
 
 Die Vorschau akzeptiert einzelne Hostadressen bei expliziter IP-Familie. Bei IPv4 + IPv6 bleiben beide Adressfelder leer. Die Position zählt alle UCI-Regeln. Seit 0.8 nutzt der Entwurf dieselbe [Regelanalyse](#regelanalyse-in-08) wie der Bestand.
 
@@ -63,7 +63,7 @@ Die gewählte Zelle übergibt die Richtung und Zonen an die vorhandene Vorschau.
 
 ## Vertrag zwischen UI und Generator
 
-Ein Template beschreibt zulässige Richtungen, IP-Familie und einzeln auswählbare Dienste. `any` erlaubt die Auswahl beider Familien oder einer einzelnen. Jede Dienst-ID ist innerhalb der Vorlage eindeutig. Pro Dienst genau ein Protokoll und Zielport, optional ein Quellport. Die erste Version unterstützt TCP und UDP. Ausgewählte IDs, Aktion, Zonen und Adressen gehören zum Entwurf. Keine Freigabe aus einem bloßen Katalogeintrag ableiten. Vor dem Import Schema, Größe und IDs prüfen.
+Ein Template beschreibt zulässige Richtungen, IP-Familie und einzeln auswählbare Dienste. `any` erlaubt die Auswahl beider Familien oder einer einzelnen. Jede Dienst-ID ist innerhalb der Vorlage eindeutig. Jeder Dienst hat genau ein Protokoll. TCP und UDP benötigen einen Zielport und erlauben einen Quellport. Für EIGRP, OSPF, PIM und VRRP schreibt die Vorschau nur die Protokollnummer als `proto`. Das Modul `protocols.js` vereinheitlicht Namen und Nummern für die Anzeige und den Regelvergleich. Ausgewählte IDs, Aktion, Zonen und Adressen gehören zum Entwurf. Keine Freigabe aus einem bloßen Katalogeintrag ableiten. Vor dem Import Schema, Größe und IDs prüfen.
 
 | Entwurfsrichtung | UCI src | UCI dest |
 |---|---|---|
@@ -172,9 +172,9 @@ Grafik und Bildunterschrift verwenden ein gemeinsames Datenmodell für Richtung,
 
 ## Eigene Vorlagen in 0.7
 
-`firewallmanager/templates.js` verwaltet eigene Dienstdefinitionen. Beim Ableiten aus einer Regel übernimmt der Manager nur IP-Familie, Richtung, Protokoll und einzelne Ports. Aus dem Zielport und dem Protokoll bildet er Name und Kennung. Angaben zu Quell- und Zielzone dienen ausschließlich zur Richtungsbestimmung. Freitext aus der Regel, Aktionen und Adressen gelangen nicht in die Vorlage.
+`firewallmanager/templates.js` verwaltet eigene Dienstdefinitionen. Beim Ableiten aus einer Regel übernimmt der Manager nur IP-Familie, Richtung, Protokoll und einzelne Ports. Aus dem Protokoll und gegebenenfalls dem Zielport bildet er Name und Kennung. Angaben zu Quell- und Zielzone dienen ausschließlich zur Richtungsbestimmung. Freitext aus der Regel, Aktionen und Adressen gelangen nicht in die Vorlage.
 
-Die Prüfung im Browser schränkt das öffentliche Vorlagenformat für lokale Daten ein. Eine Datei enthält genau ein JSON-Objekt mit maximal 64 KiB und 1 bis 64 Diensten. Kennungen beginnen mit einem Kleinbuchstaben und enthalten bis zu 48 ASCII-Kleinbuchstaben, Ziffern oder Bindestriche. Die Präfixe `dhcp4-` und `dhcp6-` bleiben der DHCP-Rollenprüfung vorbehalten. Namen und Kategorien dürfen bis zu 100 Zeichen umfassen. Pro Dienst sind TCP oder UDP, ein Zielport und optional ein Quellport von 1 bis 65535 erlaubt. Unbekannte Felder führen zur Ablehnung.
+Die Prüfung im Browser schränkt das öffentliche Vorlagenformat für lokale Daten ein. Eine Datei enthält genau ein JSON-Objekt mit maximal 64 KiB und 1 bis 64 Diensten. Kennungen beginnen mit einem Kleinbuchstaben und enthalten bis zu 48 ASCII-Kleinbuchstaben, Ziffern oder Bindestriche. Die Präfixe `dhcp4-` und `dhcp6-` bleiben der DHCP-Rollenprüfung vorbehalten. Namen und Kategorien dürfen bis zu 100 Zeichen umfassen. Bei TCP und UDP liegen Zielport und optionaler Quellport zwischen 1 und 65535. Für die Protokollnummern `"88"`, `"89"`, `"103"` und `"112"` sind beide Portfelder unzulässig. Unbekannte Felder führen zur Ablehnung.
 
 Eine lokale Vorlage liegt als benannter Abschnitt vom Typ `template` in `firewall_manager`. Der Name beginnt mit `fm_t_`, gefolgt von der Kennung mit Unterstrichen anstelle von Bindestrichen. Die Option `data` enthält kompaktes JSON. Der Manager überspringt beschädigte oder widersprüchliche Einträge mit einem Hinweis. Öffentliche Kennungen bleiben reserviert. Änderungen erfordern dieselbe Kennung und eine höhere ganzzahlige Version.
 
@@ -191,3 +191,13 @@ Import, Prüfung und Export laufen lokal im Browser. Zum Vormerken nutzt der Man
 **Auswertung.** Deaktivierte Vorgänger erscheinen als übersprungen. Eine aktive, vollständig deckende Sperre vor ACCEPT verdeckt die Freigabe. Gleiche Aktionen bedeuten Redundanz. Gibt es davor bereits weitere mögliche Treffer, bleibt die entscheidende Aktion offen. Nach dem ersten sicheren vollständigen Treffer endet die Prüfung für diese Regel. Pro Regel erscheinen bis zu 20 einzelne Hinweise und gegebenenfalls ein Auslassungshinweis und der vollständige Treffer.
 
 **Grenzen.** Der Vergleich setzt gültige Zonen und gewöhnliche Filterregeln voraus. Zeitfenster, IP-Sets, Negationen, unbekannte Optionen und andere spezielle Bedingungen erlauben keine sichere Aussage zur Vollabdeckung. Mehrere Teilregeln werden nicht zu einer vollständigen Sperre kombiniert. Komplexe Listen können deshalb nur teilweise erkannt werden. Die Analyse berücksichtigt weder den Verbindungszustand noch NAT, externe Ketten oder die tatsächliche Weiterleitung von Paketen. Ein leerer Bericht belegt keine Erreichbarkeit.
+
+## Paketsimulation in 0.9
+
+Der Reiter verwendet ausschließlich die bereits gelesene UCI-Momentaufnahme. Die Eingaben verbleiben im Browser. `simulation.js` ruft weder UCI noch RPC auf. Die Simulation übernimmt die Normalisierung von Protokollen, Präfixen und Portbereichen aus `conflicts.js`. Jedes Paket benötigt zwei Hostadressen derselben Familie. TCP und UDP benötigen zusätzlich zwei Ports von 1 bis 65535. Für EIGRP, OSPF, PIM und VRRP blendet die Oberfläche beide Felder aus und die Simulation ignoriert zuvor eingetragene Ports. Der Router als Ziel bestimmt INPUT, als Quelle OUTPUT und zwei Netzwerkzonen bestimmen FORWARD.
+
+Für NEW prüft das Modell zuerst globale Filterregeln, dann globale Weiterleitungen und anschließend die entsprechende Zonenunterkette mit ihren Regeln und Weiterleitungen. Die Reihenfolge folgt `parse_rule`, `parse_forwarding` und dem Aufbau der Filterketten in `ruleset.uc` des getesteten firewall4-Feeds. Das Protokoll enthält die zum Zonenpfad gehörenden Einträge bis zur ersten Entscheidung. Bei einem möglichen Treffer mit nicht modellierten Bedingungen endet die Auswertung mit „Unklar“. Ohne Treffer gilt bei INPUT die Quellzonenrichtlinie und bei OUTPUT die Zielzonenrichtlinie. FORWARD innerhalb einer Zone nutzt deren Weiterleitungsrichtlinie, zwischen Zonen die globale Richtlinie. Ohne gesetzte Richtlinie wird DROP angenommen.
+
+ESTABLISHED setzt einen bereits durch conntrack zugeordneten Datenstrom voraus. Im Standardablauf akzeptiert die Zustandsprüfung solche Pakete vor den UCI-Verkehrsregeln. Das Modell sagt nicht voraus, ob eine neue Verbindung diesen Zustand erreichen kann. Eine aktive UCI-Einbindung, eine möglicherweise relevante Adressübersetzung, unklare Zonen oder der explizite Hinweis auf eigene Ketten verhindern eine eindeutige Aussage für beide Zustände.
+
+Die Anwendung ermittelt weder die tatsächliche Route noch dynamische Regeln, automatisch eingebundene nftables-Dateien, TCP-Flags, den aktuellen Stand von Ratenbegrenzungen oder die laufende Verbindungstabelle. Die Zonenwahl setzt den gerouteten Pfad voraus. Lokaler Verkehr über Loopback oder zwischen Geräten auf derselben Layer-2-Strecke ist ausgeklammert. Die Labormessung ist ein eigener Test auf dem Entwicklungsrechner. Sie gehört nicht zum installierten Paket.

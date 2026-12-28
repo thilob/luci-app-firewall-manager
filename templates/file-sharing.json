@@ -1,0 +1,38 @@
+{
+  "id": "file-sharing",
+  "version": 1,
+  "name": "File sharing",
+  "category": "Storage",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "smb",
+      "name": "SMB / CIFS",
+      "protocol": "tcp",
+      "destination_port": 445
+    },
+    {
+      "id": "nfs4",
+      "name": "NFSv4",
+      "protocol": "tcp",
+      "destination_port": 2049
+    },
+    {
+      "id": "rsync",
+      "name": "rsync",
+      "protocol": "tcp",
+      "destination_port": 873
+    },
+    {
+      "id": "tftp",
+      "name": "TFTP",
+      "protocol": "udp",
+      "destination_port": 69
+    }
+  ]
+}

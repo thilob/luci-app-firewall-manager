@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Der Entwicklungsstand 0.8 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Der Freigabekandidat 1.0 RC1 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -9,6 +9,17 @@ Der Entwicklungsstand 0.8 von `luci-app-firewall-manager` zeigt unter **Netzwerk
 1. Den gemeinsamen Ordner mit `openwrt`, `luci`, `firewall4` und `firewall-manager` öffnen.
 2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
 3. Für den Paketbau und die VM-Tests das [Labor einrichten](docs/labor.md).
+
+## Paketsimulation in 0.9
+
+Unter **Paketsimulation** für Quelle und Ziel jeweils Zone oder **Dieser Router**, eine einzelne IP-Adresse angeben. IP-Familie und Protokoll wählen. Für TCP und UDP beide Ports eingeben. Bei OSPF, EIGRP, PIM und VRRP entfallen die Portfelder. **Paket simulieren** zeigt die Richtung, übersprungene Regeln, den ersten Treffer oder die Rückfallrichtlinie. Die Nummern entsprechen den Verkehrsregeln. Änderungen an den Eingaben löschen das vorige Ergebnis.
+
+- **NEW** beschreibt ein Paket einer neuen Verbindung.
+- **ESTABLISHED** setzt voraus, dass die Verbindungsverfolgung das Paket bereits einer bestehenden Verbindung zugeordnet hat. Dieser Treffer kommt im Standardablauf vor den Verkehrsregeln.
+
+Zum Ausprobieren in der Standard-VM IPv4 und UDP wählen. Als Quelle WAN, `192.0.2.1`, Port 67 und als Ziel **Dieser Router**, `192.0.2.2`, Port 68 angeben. Port 68 trifft auf „Allow-DHCP-Renew“. Anschließend den Zielport auf 69 ändern und erneut simulieren. Für NEW greift nun die WAN-Richtlinie REJECT, für ESTABLISHED weiterhin ACCEPT. Die Dokumentationsadressen dienen nur dem Vergleich. Die gewählten Zonen geben den Pfad vor.
+
+Bei eigenen nftables-Ketten das Kontrollkästchen aktivieren. Dann meldet die Simulation für beide Zustände „Unklar“. Sie verwendet die aktuelle LuCI-Sitzung einschließlich Vormerkungen und sendet keine Testpakete. Die [Modellgrenzen](docs/architecture.md#paketsimulation-in-09) gelten auch für ein angezeigtes ACCEPT.
 
 ## Regelanalyse in 0.8
 
@@ -28,7 +39,7 @@ Die Farben und Beschriftungen beschreiben die [Konfiguration für neue Verbindun
 
 ## Dienste und Regelvorschau
 
-Im Reiter **Dienstbibliothek** lassen sich 21 mitgelieferte Dienste aus elf Vorlagen sowie eigene Dienste einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Bei einem Filterwechsel bleibt die Auswahl erhalten.
+Im Reiter **Dienstbibliothek** lassen sich [74 mitgelieferte Dienste aus 31 Vorlagen](docs/services.md) sowie eigene Dienste einzeln auswählen. Die Suche nach `443` findet HTTPS und QUIC, `tcp 443` nur HTTPS. Mit `routing` erscheinen alle 15 Routing-Einträge, mit `ip 89` beide OSPF-Varianten. Bei einem Filterwechsel bleibt die Auswahl erhalten.
 
 Unter **Regelvorschau** Richtung, Zonen, IP-Familie und Aktion wählen. Optional einzelne Hostadressen eintragen. Das Ergebnis zeigt je Dienst einen UCI-Entwurf mit Position und möglichen Überschneidungen. Der Entwurf bleibt im Browser und verschwindet beim Neuladen. In **Traffic Rules** ändert sich damit noch nichts.
 
@@ -38,7 +49,7 @@ Die Vorschau zeigt je Dienst die Quelle, die Firewallentscheidung und das Ziel. 
 
 ## Eigene Vorlagen in 0.7
 
-1. **Eigene Vorlagen** öffnen. Eine vorhandene TCP- oder UDP-Regel mit einzelnem Zielport auswählen und **Aus Regel ableiten** anklicken. Alternativ mit dem Beispiel beginnen oder eine JSON-Datei bis 64 KiB importieren.
+1. **Eigene Vorlagen** öffnen. Eine vorhandene Regel für TCP oder UDP mit einzelnem Zielport oder eine portlose Regel für OSPF, EIGRP, PIM oder VRRP auswählen und **Aus Regel ableiten** anklicken. Alternativ mit dem Beispiel beginnen oder eine JSON-Datei bis 64 KiB importieren.
 2. Im JSON-Editor Kennung, Namen, Richtung und Dienste prüfen. Das Ableiten entfernt Adressen, Zonennamen, Regelnamen, Kommentare und Aktionen. Vor **JSON exportieren** selbst eingegebene Freitexte auf vertrauliche Angaben prüfen.
 3. **Änderungen prüfen** und die Vorlage bestätigen. Der Import allein speichert nichts. Nach dem Vormerken steht die Vorlage in der Dienstbibliothek zur Verfügung. Zum dauerhaften Speichern die LuCI-Änderungen prüfen und anwenden.
 4. Zum Aktualisieren **Vorlage bearbeiten** wählen, die Kennung beibehalten und die Version erhöhen. Beim Löschen oder Ändern bleiben vorhandene Regeln in **Traffic Rules** erhalten.
@@ -62,6 +73,9 @@ Der Manager zeigt mehrere gemeinsam erstellte Dienste als [Regelgruppe](docs/arc
 
 ## Unterlagen
 
+- [Kompatibilität und Freigabeprüfung](docs/release.md)
+- [Jenkins-Build](docs/jenkins.md)
+
 - [Lastenheft und Abnahme](docs/requirements.md)
 - [Architektur und Datenfluss](docs/architecture.md)
 - [Meilensteine](docs/roadmap.md)
@@ -69,6 +83,6 @@ Der Manager zeigt mehrere gemeinsam erstellte Dienste als [Regelgruppe](docs/arc
 - [Größenprüfung für den Cudy WR3000 V1](docs/wr3000.md)
 - [Vorlagenschema](template-schema.json) und [Webbeispiel](templates/web.json)
 
-Die Lizenzentscheidung steht noch aus. Vor einer Veröffentlichung Lizenz und Herkunft eventuell übernommener Bestandteile prüfen.
+Der eigene Projektcode einschließlich Vorlagen, Übersetzungen, Tests und Dokumentation steht unter der [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`).
 
 Dieses Modul wurde mit Vibecoding erstellt.

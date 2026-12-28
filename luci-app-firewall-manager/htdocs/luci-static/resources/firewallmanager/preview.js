@@ -1,9 +1,13 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 'require validation';
 'require firewallmanager.conflicts as conflicts';
 'require firewallmanager.editor as editor';
 'require firewallmanager.packetpath as packetpath';
+
+// Reuse a named expression. SDK jsmin misparses a regex directly after an arrow.
+const dhcpTemplate = /^dhcp[46]-/;
 
 function zones(sections) {
 	const names = sections.filter(s => s['.type'] === 'zone').map(s => s.name);
@@ -52,7 +56,7 @@ function plan(sections, items, form) {
 	for (const { template, service } of items) {
 		if (!template.directions.includes(direction) || (template.family !== 'any' && family !== template.family))
 			throw new Error(_('The selection is incompatible with this direction or IP family.'));
-		if (/^dhcp[46]-/.test(template.id)) {
+		if (dhcpTemplate.test(template.id)) {
 			const request = template.id.endsWith('-request');
 			const server = request === (direction === 'input');
 			if (role !== (server ? 'server' : 'client'))
@@ -64,7 +68,11 @@ function plan(sections, items, form) {
 		for (let n = 2; names.has(name); n++)
 			name = stem + '-' + n;
 		names.add(name);
-		const options = { name, ...common, proto: service.protocol, dest_port: String(service.destination_port) };
+		if (!protocols.validService(service))
+			throw new Error(_('Invalid service protocol or port combination.'));
+		const options = { name, ...common, proto: service.protocol };
+		if (service.destination_port != null)
+			options.dest_port = String(service.destination_port);
 		if (service.source_port != null)
 			options.src_port = String(service.source_port);
 
@@ -81,7 +89,7 @@ function describe(rule) {
 	const diff = [ '+ config rule', ...Object.entries(o).map(([key, val]) =>
 		"+     option " + key + " '" + val + "'") ].join('\n');
 	return E('div', {}, [
-		E('strong', {}, [ '#' + rule.position + ' · ' + o.name + ' · ' + o.target + ' · ' + o.proto.toUpperCase() ]),
+		E('strong', {}, [ '#' + rule.position + ' · ' + o.name + ' · ' + o.target + ' · ' + protocols.label(o.proto) ]),
 		packetpath.render(o),
 		...(rule.findings.length ? [ conflicts.findings(rule.findings) ] : []),
 		E('pre', {}, [ diff ])
@@ -124,7 +132,7 @@ return baseclass.extend({
 			rows.group.hidden = chosen.size < 2;
 			rows.src.hidden = fields.direction.value === 'output';
 			rows.dest.hidden = fields.direction.value === 'input';
-			rows.role.hidden = !Array.from(chosen.values()).some(i => /^dhcp[46]-/.test(i.template.id));
+			rows.role.hidden = !Array.from(chosen.values()).some(i => dhcpTemplate.test(i.template.id));
 		}
 
 		button.addEventListener('click', () => {

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run only inside a dedicated Jenkins workspace with a fresh build tree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+: "${FM_REFERENCES:?Set FM_REFERENCES to the parent of the openwrt and luci clones}"
+: "${FM_CACHE:?Set FM_CACHE to a prepared laboratory directory}"
+[[ "$FM_REFERENCES" = /* && "$FM_CACHE" = /* && "$FM_CACHE" != "$root/.lab" ]]
+test ! -e .lab || { echo 'Fresh workspace required' >&2; exit 1; }
+mkdir .lab
+ln -s "$FM_CACHE/host" .lab/host
+ln -s "$FM_CACHE/downloads" .lab/downloads
+# Export the exact base and LuCI revisions specified by the verified SDK.
+tools/lab-setup > .lab/setup.log 2>&1 || { tail -60 .lab/setup.log; exit 1; }
+if [[ -d "$FM_CACHE/sdk/dl" ]]; then
+    mkdir -p .lab/sdk/dl
+    cp -a "$FM_CACHE/sdk/dl/." .lab/sdk/dl/
+fi
+tools/lab-test --offline
+tools/lab-build > .lab/build.log 2>&1 || { tail -60 .lab/build.log; exit 1; }
+tail -3 .lab/build.log
+tools/lab-sign
+source tools/lab-env
+out=.lab/artifacts
+mkdir "$out"
+for file in "${packages[@]}"; do
+    cp ".lab/packages/$file" "$out/"
+done
+cp .lab/packages/test.pem.pub "$out/"
+cp .lab/sizes.jsonl "$out/"
+grep -E ' (base|luci) ' .lab/sdk/feeds.conf.default > "$out/feeds.txt"
+printf '%s\n' "${GIT_COMMIT:-local-snapshot}" > "$out/revision.txt"
+find luci-app-firewall-manager templates tests tools -type f ! -path '*/__pycache__/*' -print0 |
+    sort -z | xargs -0 sha256sum > "$out/sources.sha256"
+sha256sum template-schema.json LICENSE Jenkinsfile >> "$out/sources.sha256"
+cp LICENSE "$out/"
+(cd "$out" && sha256sum ./* > SHA256SUMS && sha256sum -c SHA256SUMS)

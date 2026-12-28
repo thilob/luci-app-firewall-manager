@@ -1,0 +1,32 @@
+{
+  "id": "routing-bfd",
+  "version": 1,
+  "name": "BFD",
+  "category": "Routing",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "bfd-control",
+      "name": "BFD Single-hop",
+      "protocol": "udp",
+      "destination_port": 3784
+    },
+    {
+      "id": "bfd-echo",
+      "name": "BFD Echo",
+      "protocol": "udp",
+      "destination_port": 3785
+    },
+    {
+      "id": "bfd-multi",
+      "name": "BFD Multihop",
+      "protocol": "udp",
+      "destination_port": 4784
+    }
+  ]
+}

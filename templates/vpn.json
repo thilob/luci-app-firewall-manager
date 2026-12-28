@@ -1,0 +1,44 @@
+{
+  "id": "vpn",
+  "version": 1,
+  "name": "VPN",
+  "category": "VPN",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "wireguard",
+      "name": "WireGuard",
+      "protocol": "udp",
+      "destination_port": 51820
+    },
+    {
+      "id": "openvpn-udp",
+      "name": "OpenVPN UDP",
+      "protocol": "udp",
+      "destination_port": 1194
+    },
+    {
+      "id": "openvpn-tcp",
+      "name": "OpenVPN TCP",
+      "protocol": "tcp",
+      "destination_port": 1194
+    },
+    {
+      "id": "ike",
+      "name": "IPsec IKE",
+      "protocol": "udp",
+      "destination_port": 500
+    },
+    {
+      "id": "ipsec-natt",
+      "name": "IPsec NAT-T",
+      "protocol": "udp",
+      "destination_port": 4500
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "printing",
+  "version": 1,
+  "name": "Printing",
+  "category": "Office",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "ipp",
+      "name": "IPP / IPPS",
+      "protocol": "tcp",
+      "destination_port": 631
+    },
+    {
+      "id": "jetdirect",
+      "name": "JetDirect / RAW",
+      "protocol": "tcp",
+      "destination_port": 9100
+    }
+  ]
+}

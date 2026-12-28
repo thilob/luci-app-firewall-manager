@@ -1,0 +1,28 @@
+{
+  "id": "routing-ip",
+  "version": 1,
+  "name": "IP routing",
+  "category": "Routing",
+  "family": "any",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "eigrp",
+      "name": "EIGRP",
+      "protocol": "88"
+    },
+    {
+      "id": "pim",
+      "name": "PIM",
+      "protocol": "103"
+    },
+    {
+      "id": "vrrp",
+      "name": "VRRP",
+      "protocol": "112"
+    }
+  ]
+}

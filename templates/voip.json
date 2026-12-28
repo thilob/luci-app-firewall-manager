@@ -1,0 +1,44 @@
+{
+  "id": "voip",
+  "version": 1,
+  "name": "VoIP",
+  "category": "Communication",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "sip-udp",
+      "name": "SIP UDP",
+      "protocol": "udp",
+      "destination_port": 5060
+    },
+    {
+      "id": "sip-tcp",
+      "name": "SIP TCP",
+      "protocol": "tcp",
+      "destination_port": 5060
+    },
+    {
+      "id": "sips",
+      "name": "SIP TLS",
+      "protocol": "tcp",
+      "destination_port": 5061
+    },
+    {
+      "id": "stun",
+      "name": "STUN / TURN UDP",
+      "protocol": "udp",
+      "destination_port": 3478
+    },
+    {
+      "id": "turn-tls",
+      "name": "TURN TLS",
+      "protocol": "tcp",
+      "destination_port": 5349
+    }
+  ]
+}

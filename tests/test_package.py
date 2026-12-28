@@ -46,7 +46,7 @@ class PackageTests(unittest.TestCase):
     def test_read_only_view(self):
         source = VIEW.read_text(encoding="utf-8")
         self.assertIn("return view.extend({", source)
-        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "firewallmanager.session as session", "firewallmanager.editor as editor", "ui", "firewallmanager.catalog as library", "firewallmanager.matrix as matrix", "firewallmanager.templates as templates", "firewallmanager.conflicts as conflicts"])
+        self.assertEqual(re.findall(r"""['"]require ([^'"]+)['"]""", source), ["view", "firewallmanager.session as session", "firewallmanager.editor as editor", "ui", "firewallmanager.catalog as library", "firewallmanager.matrix as matrix", "firewallmanager.templates as templates", "firewallmanager.conflicts as conflicts", "firewallmanager.simulation as simulation"])
         for handler in ("handleSave", "handleSaveApply", "handleReset"):
             self.assertRegex(source, rf"\b{handler}:\s*null\b")
         modules = VIEW.parent.parent / "firewallmanager"

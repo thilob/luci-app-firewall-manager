@@ -1,0 +1,25 @@
+{
+  "id": "discovery",
+  "version": 1,
+  "name": "Service discovery",
+  "category": "Discovery",
+  "family": "any",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "mdns",
+      "name": "mDNS / Bonjour",
+      "protocol": "udp",
+      "destination_port": 5353
+    },
+    {
+      "id": "ssdp",
+      "name": "SSDP / UPnP",
+      "protocol": "udp",
+      "destination_port": 1900
+    }
+  ]
+}

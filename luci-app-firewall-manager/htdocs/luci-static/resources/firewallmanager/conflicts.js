@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 'require validation';
 
 const known = new Set([ 'name', 'enabled', 'src', 'dest', 'family', 'proto', 'target',
@@ -55,13 +56,13 @@ function normalize(rule, index) {
 			return [ 'all' ];
 		if (p === 'tcpudp')
 			return [ 'tcp', 'udp' ];
-		return [ p === '6' ? 'tcp' : p === '17' ? 'udp' : p ];
+		return [ protocols.canonical(p) ];
 	});
 	const any = proto.includes('all');
-	// Positive protocol names outside TCP/UDP cannot match either transport.
+	// Exclude unrelated protocols while retaining the original UCI positions.
 	// An inverted or malformed selector is not a safe exclusion.
 	const explicit = proto.length && proto.every(p => /^[a-z0-9_-]+$/.test(p));
-	const transport = proto.filter(p => p === 'tcp' || p === 'udp');
+	const transport = proto.filter(protocols.supported);
 	const other = !any && transport.length !== proto.length;
 	if (!explicit || other)
 		uncertain = true;
@@ -101,7 +102,7 @@ function normalize(rule, index) {
 		uncertain = true;
 
 	const ports = [ values('src_port', port), values('dest_port', port) ];
-	if ((any || !explicit || other) && ports.some(Boolean)) {
+	if ((any || !explicit || other || transport.some(protocols.portless)) && ports.some(Boolean)) {
 		uncertain = true;
 		ports.fill(null);
 	}
@@ -203,7 +204,7 @@ function findings(report) {
 }
 
 return baseclass.extend({
-	analyze, findings,
+	analyze, findings, normalize, compare, network,
 
 	render(sections) {
 		const rules = sections.filter(s => s['.type'] === 'rule');
@@ -216,13 +217,14 @@ return baseclass.extend({
 			nodes.push(E('div', { 'class': 'cbi-section', 'data-rule-index': index + 1 }, [
 				E('h4', {}, [ reference(rule, index) ]),
 				E('p', {}, [ rule.src || _('This router'), ' → ', rule.dest || (rule.src ? _('This router') : '*'),
-					' · ', tokens(rule.proto ?? 'tcpudp').join(', '), ' · ', _('Destination port'), ' ', String(rule.dest_port || '*') ]),
+					' · ', tokens(rule.proto ?? 'tcpudp').map(protocols.label).join(', '),
+					...(protocols.portless(rule.proto) ? [] : [ ' · ', _('Destination port'), ' ', String(rule.dest_port || '*') ]) ]),
 				findings(report)
 			]));
 		});
 		return E('section', { id: 'fm-conflicts', style: 'overflow-wrap:anywhere' }, [
 			E('p', {}, [ _('Traffic Rules numbers follow UCI order. Global rules run before zone rules. No rules are reordered.') ]),
-			E('p', {}, [ _('Static comparison for TCP and UDP. Other conditions, external rules and connection state may change the result.') ]),
+			E('p', {}, [ _('Static comparison for supported protocols. Other conditions, external rules and connection state may change the result.') ]),
 			...(nodes.length ? nodes : [ E('p', {}, [ _('No overlaps found in the rules compared.') ]) ])
 		]);
 	}

@@ -1,0 +1,19 @@
+{
+  "id": "routing-ripng",
+  "version": 1,
+  "name": "RIPng",
+  "category": "Routing",
+  "family": "ipv6",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "ripng",
+      "name": "RIPng",
+      "protocol": "udp",
+      "destination_port": 521
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 
 function enabled(rule) {
 	if ([ '1', 'true', 'yes', 'on' ].includes(rule.enabled ?? '1'))
@@ -13,7 +14,8 @@ function supported(rule) {
 	const proto = Array.isArray(rule.proto) ? rule.proto : [ rule.proto ];
 	return rule['.anonymous'] === false && enabled(rule) !== null &&
 		[ 'ACCEPT', 'DROP', 'REJECT' ].includes(rule.target) &&
-		proto.length === 1 && [ 'tcp', 'udp' ].includes(proto[0]) &&
+		proto.length === 1 && protocols.supported(protocols.canonical(proto[0])) &&
+		(!protocols.portless(proto[0]) || (rule.src_port == null && rule.dest_port == null)) &&
 		!!(rule.src || rule.dest);
 }
 
@@ -214,7 +216,7 @@ function create(state, draft, label, random = globalThis.crypto) {
 		throw new Error('no-rules');
 	for (const { options, position } of draft.rules) {
 		if (!options.name || names.has(options.name) || position !== rules.length + operations.length + 1 ||
-		    !options.dest_port || ![ 'ipv4', 'ipv6', 'any' ].includes(options.family) ||
+		    (!protocols.portless(options.proto) && !options.dest_port) || ![ 'ipv4', 'ipv6', 'any' ].includes(options.family) ||
 		    !supported({ ...options, '.anonymous': false }) ||
 		    Object.entries(options).some(([key, val]) => !allowed.has(key) || typeof val !== 'string'))
 			throw new Error('invalid-draft');

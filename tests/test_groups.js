@@ -1,5 +1,6 @@
 'use strict';
-const { resolve, snapshot } = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
+load('tests/protocol_helpers.js');
+const { resolve, snapshot } = withProtocols('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 
 function check(value, message) {
 	if (!value)
@@ -43,7 +44,7 @@ for (const change of [{ '.anonymous': true }, { target: 'SNAT' }, { '.type': 're
 check(snapshot(web, [group], {}) === state, 'Mutated fixture');
 print('Gruppenabgleich und Vergleich von Momentaufnahmen OK');
 
-const model = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
+const model = withProtocols('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 const base = { sections, metadata: [group], changes: { network: [['set', 'lan', 'mtu', '1500']] } };
 const gid = group['.name'];
 const plan = (action, selected, current = base) => model.prepare(current, gid, action, selected);

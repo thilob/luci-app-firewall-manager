@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 'require firewallmanager.groups as groups';
 'require firewallmanager.editor as editor';
 
@@ -38,8 +39,7 @@ function parse(text) {
 	for (const item of data.services) {
 		if (!fields(item, [ 'id', 'name', 'protocol', 'source_port', 'destination_port' ]) ||
 		    !idOK(item.id) || ids.has(item.id) || !textOK(item.name) ||
-		    ![ 'tcp', 'udp' ].includes(item.protocol) || !portOK(item.destination_port) ||
-		    ('source_port' in item && !portOK(item.source_port)))
+		    !protocols.validService(item))
 			throw new Error(_('Check service IDs, names, protocol and ports. Use unique IDs and ports from 1 to 65535.'));
 		ids.add(item.id);
 	}
@@ -48,15 +48,20 @@ function parse(text) {
 
 // Never copy rule names, addresses, actions, comments or zone identifiers.
 function derive(rule) {
-	const proto = String(rule.proto);
+	const proto = protocols.canonical(rule.proto);
 	const family = rule.family || 'any';
 	const singlePort = value => /^[1-9][0-9]{0,4}$/.test(String(value)) && portOK(Number(value));
-	if (rule['.type'] !== 'rule' || ![ 'tcp', 'udp' ].includes(proto) || !families.includes(family) ||
-	    !singlePort(rule.dest_port) || (rule.src_port != null && !singlePort(rule.src_port)))
+	const direct = protocols.portless(proto);
+	if (rule['.type'] !== 'rule' || !protocols.supported(proto) || !families.includes(family))
 		return null;
-	const id = proto + '-' + rule.dest_port;
-	const name = proto.toUpperCase() + ' ' + rule.dest_port;
-	const service = { id, name, protocol: proto, destination_port: Number(rule.dest_port) };
+	if (direct ? (rule.src_port != null || rule.dest_port != null) :
+	    (!singlePort(rule.dest_port) || (rule.src_port != null && !singlePort(rule.src_port))))
+		return null;
+	const id = direct ? 'ip-' + proto : proto + '-' + rule.dest_port;
+	const name = direct ? protocols.label(proto) : proto.toUpperCase() + ' ' + rule.dest_port;
+	const service = { id, name, protocol: proto };
+	if (!direct)
+		service.destination_port = Number(rule.dest_port);
 	if (rule.src_port != null)
 		service.source_port = Number(rule.src_port);
 	return { id, name, version: 1, category: _('Custom'), family,
@@ -200,7 +205,7 @@ return baseclass.extend({
 				if (select.value !== '')
 					edit(derive(rules[Number(select.value)]));
 			}) ]),
-			E('small', {}, [ _('Only individual TCP or UDP ports are supported. Addresses, zones, rule names and actions are omitted. Check free text before export.') ]),
+			E('small', {}, [ _('Use individual TCP or UDP ports, or IP protocols 88, 89, 103 and 112 without ports. Addresses, zones, rule names and actions are omitted. Check free text before export.') ]),
 			heading, E('label', { for: 'fm-json' }, [ _('Template JSON') ]), input, message,
 			button(_('Check template'), 'check', () => {
 				const data = parse(input.value);

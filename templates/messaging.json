@@ -1,0 +1,38 @@
+{
+  "id": "messaging",
+  "version": 1,
+  "name": "Messaging",
+  "category": "Messaging",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "xmpp-client",
+      "name": "XMPP Client",
+      "protocol": "tcp",
+      "destination_port": 5222
+    },
+    {
+      "id": "xmpp-server",
+      "name": "XMPP Server",
+      "protocol": "tcp",
+      "destination_port": 5269
+    },
+    {
+      "id": "amqp",
+      "name": "AMQP",
+      "protocol": "tcp",
+      "destination_port": 5672
+    },
+    {
+      "id": "amqps",
+      "name": "AMQP TLS",
+      "protocol": "tcp",
+      "destination_port": 5671
+    }
+  ]
+}

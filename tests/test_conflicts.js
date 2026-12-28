@@ -1,9 +1,10 @@
 'use strict';
+load('tests/protocol_helpers.js');
 
 const base = { extend: obj => obj };
 const validation = new Function('baseclass', readFile(arguments[0]))(base);
 const root = 'luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/';
-const { analyze } = new Function('baseclass', '_', 'validation', readFile(root + 'conflicts.js'))(
+const { analyze } = withProtocols('baseclass', '_', 'validation', readFile(root + 'conflicts.js'))(
 	base, s => s, validation);
 const allow = { src: 'lan', dest: 'dmz', family: 'ipv4', proto: 'tcp', dest_ip: '192.0.2.10',
 	dest_port: '443', target: 'ACCEPT' };
@@ -67,4 +68,9 @@ check([ { src: 'wan', target: 'REJECT' }, { ...allow, src: 'wan', dest: undefine
 check([ { target: 'DROP' }, { ...allow, src: undefined } ], 'hidden0');
 check([ { ...allow, src: undefined }, { ...block, src: undefined, dest: '*' } ], 'hidden1', 0);
 check([ { ...block, src: '*' }, { ...allow, src: '*' } ], 'hidden0');
+const ospf = { ...block, proto: '89', target: 'ACCEPT' };
+check([{ ...block, proto: 'ospf' }, ospf], 'hidden0');
+check([{ ...block, proto: 'all' }, ospf], 'hidden0');
+check([block, ospf], '');
+check([{ ...block, proto: '88' }, ospf], '');
 print('Regelanalyse A6 und A10 OK, ' + count + ' Fälle');

@@ -1,11 +1,12 @@
 'use strict';
+load('tests/protocol_helpers.js');
 const base = { extend: obj => obj };
 const validation = new Function('baseclass', readFile(arguments[1]))(base);
 const root = 'luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/';
-const library = new Function('baseclass', '_', readFile(root + 'catalog.js'))(base, s => s);
+const library = withProtocols('baseclass', '_', readFile(root + 'catalog.js'))(base, s => s);
 const items = library.entries(JSON.parse(readFile(arguments[0])));
-const conflicts = new Function('baseclass', '_', 'validation', readFile(root + 'conflicts.js'))(base, s => s, validation);
-const { plan } = new Function('baseclass', '_', 'validation', 'conflicts', readFile(root + 'preview.js'))(
+const conflicts = withProtocols('baseclass', '_', 'validation', readFile(root + 'conflicts.js'))(base, s => s, validation);
+const { plan } = withProtocols('baseclass', '_', 'validation', 'conflicts', readFile(root + 'preview.js'))(
 	base, s => s, validation, conflicts);
 const sections = ['lan', 'dmz', 'iot', 'wan'].map(name => ({ name, '.type': 'zone' }));
 sections.push({ '.type': 'rule', name: 'Allow-DHCP-Renew', src: 'wan', proto: ['udp'], dest_port: '68' },
@@ -63,7 +64,7 @@ assert(output.map(r => r.options.proto + r.options.dest_port).join() === 'tcp80,
 assert(snapshot === JSON.stringify([sections, items]), 'Mutated input');
 print('Regelentwürfe und Ablehnungsfälle OK');
 
-const model = new Function('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
+const model = withProtocols('baseclass', readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/groups.js'))({ extend: obj => obj });
 let seed = 0;
 const random = { getRandomValues: bytes => bytes.fill(++seed) };
 const reserved = 'fm_r_' + '01'.repeat(16);
@@ -93,7 +94,7 @@ assert(collision, 'Random collision must fail closed');
 print('Kopierte Einzelregeln, Gruppen-IDs und Kollisionen OK');
 
 // Both representations must describe exactly the endpoints in the UCI draft.
-const path = new Function('baseclass', '_', readFile(root + 'packetpath.js'))(base, s => s);
+const path = withProtocols('baseclass', '_', readFile(root + 'packetpath.js'))(base, s => s);
 for (const direction of ['input', 'output', 'forward']) {
 	for (const target of ['ACCEPT', 'DROP', 'REJECT']) {
 		const options = draft(['https'], { direction, target }).rules[0].options;
@@ -122,3 +123,27 @@ const denied = plan([ ...sections, { '.type': 'rule', name: 'Earlier block', src
 assert(denied.rules[0].findings.map(f => f.kind).join() === 'disabled,hidden' &&
 	denied.rules[0].findings[1].rule.name === 'Earlier block', 'A6 and A10 in preview');
 print('Verdeckung und doppelte Dienste im Entwurf OK');
+
+const routing = draft(['bgp', 'ospfv2', 'eigrp', 'pim', 'vrrp'], { direction: 'input', dest_ip: '' });
+const ops = model.create(current, routing, 'Routing', random).operations;
+assert(ops.length === 6 && ops[0].values.dest_port === '179', 'BGP in mixed group');
+for (const op of ops.slice(1, -1)) {
+	const o = op.values;
+	assert(['88', '89', '103', '112'].includes(o.proto) && !('dest_port' in o) && !('src_port' in o), 'IP protocol');
+	assert(path.model(o).destination.port === null && path.model(o).protocol.includes('IP ' + o.proto), 'No ports in path');
+}
+const restoredRouting = model.resolve([...sections, ...ops.slice(0, -1).map(asSection)], [asSection(ops[5])]);
+assert(restoredRouting.groups[0].active === 5 && !restoredRouting.groups[0].issues.length, 'Mixed group');
+reject(['ospfv2'], {}, 'incompatible');
+reject(['ospfv3'], { direction: 'input' }, 'incompatible');
+reject(['ripng'], { direction: 'input' }, 'incompatible');
+for (const item of items) {
+	const { template, service } = item;
+	const family = template.family === 'ipv6' ? 'ipv6' : 'ipv4';
+	const direction = template.directions[0];
+	const role = (direction === 'input') === template.id.endsWith('-request') ? 'server' : 'client';
+	const r = plan(sections, [item], { ...form, direction, family, role, dest_ip: '' }).rules[0].options;
+	assert(r.proto === service.protocol && (r.dest_port ?? '') === String(service.destination_port ?? '') &&
+		(r.src_port ?? '') === String(service.source_port ?? ''), 'Unexpected UCI options ' + item.key);
+}
+print('Alle öffentlichen Dienste und gemischte Routinggruppe OK');

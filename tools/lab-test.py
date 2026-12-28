@@ -109,6 +109,7 @@ try:
             time.sleep(5)
             run("mount -t tmpfs tmpfs /etc/apk/repositories.d")
             stored = state("Nach Neustart")
+            lab_groups.simulation(run, marker)
             catalog = "/www/luci-static/resources/firewallmanager/catalog.json"
             run(f"cp {catalog} /tmp/catalog.orig && sed -i 's/Webserver/Updated/g' {catalog}")
             lab_groups.verify(run, marker, ids)
@@ -117,6 +118,7 @@ try:
             run(f"cp /tmp/catalog.orig {catalog}")
             if state("Nach Vorlagenwechsel und Sitzungstests") != stored:
                 raise RuntimeError("Persistente Firewall unerwartet geändert")
+            lab_groups.routing(run, marker)
             baseline = state("Vor Deinstallation")
         print(run("apk --no-network del luci-i18n-firewall-manager-de luci-app-firewall-manager"))
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")

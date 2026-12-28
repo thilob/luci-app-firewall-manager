@@ -7,6 +7,7 @@
 'require firewallmanager.matrix as matrix';
 'require firewallmanager.templates as templates';
 'require firewallmanager.conflicts as conflicts';
+'require firewallmanager.simulation as simulation';
 
 function value(v) {
 	return (Array.isArray(v) ? v.join(', ') : v) || '—';
@@ -107,6 +108,8 @@ return view.extend({
 			E('div', { 'data-tab': 'inventory', 'data-tab-title': _('Inventory'), 'data-tab-active': 'true' }, inventory),
 			...(state ? [ E('div', { 'data-tab': 'conflicts', 'data-tab-title': _('Rule analysis') },
 				[ conflicts.render(state.sections) ]) ] : []),
+			...(state ? [ E('div', { 'data-tab': 'simulation', 'data-tab-title': _('Packet simulation') },
+				[ simulation.render(state.sections) ]) ] : []),
 			E('div', { 'data-tab': 'matrix', 'data-tab-title': _('Zone matrix') }, [ matrix.render(state, choose, matrixDetails) ]),
 			E('div', { 'data-tab': 'library', 'data-tab-title': _('Service library') }, [ catalog ]),
 			E('div', { 'data-tab': 'templates', 'data-tab-title': _('Custom templates') }, [
@@ -118,7 +121,7 @@ return view.extend({
 			E('h2', {}, [ _('Firewall Manager') ]),
 			panes,
 			...(state?.writable ? [] : [ E('p', {}, [ _('Read only. Check permissions and group data.') ]) ]),
-			E('small', {}, [ _('Version 0.8'), ' · ', _('Created with vibe coding.') ])
+			E('small', {}, [ _('Version 1.0 RC1'), ' · ', _('Created with vibe coding.') ])
 		]);
 		ui.tabs.initTabGroup(panes.childNodes);
 		return root;

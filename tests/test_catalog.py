@@ -58,6 +58,39 @@ class CatalogTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 VALIDATOR.validate(dict(base, **change))
 
+    def test_routing(self):
+        routing = {s["id"]: (s["protocol"], s.get("destination_port"), t["family"])
+                   for t in catalog() if t["category"] == "Routing" for s in t["services"]}
+        self.assertEqual(routing, {
+            "bgp": ("tcp", 179, "any"), "rip": ("udp", 520, "ipv4"), "ripng": ("udp", 521, "ipv6"),
+            "babel": ("udp", 6696, "any"), "olsr": ("udp", 698, "any"),
+            "bfd-control": ("udp", 3784, "any"), "bfd-echo": ("udp", 3785, "any"),
+            "bfd-multi": ("udp", 4784, "any"), "ldp-udp": ("udp", 646, "any"),
+            "ldp-tcp": ("tcp", 646, "any"), "ospfv2": ("89", None, "ipv4"),
+            "ospfv3": ("89", None, "ipv6"), "eigrp": ("88", None, "any"),
+            "pim": ("103", None, "any"), "vrrp": ("112", None, "any")
+        })
+        for key in ("routing-rip", "routing-ripng", "routing-mesh", "routing-ip",
+                    "routing-ospfv2", "routing-ospfv3", "routing-ldp"):
+            self.assertEqual(set(CATALOG[key]["directions"]), {"input", "output"})
+        base = CATALOG["routing-ospfv2"]
+        for change in ({"source_port": 89}, {"destination_port": 89}, {"protocol": "all"},
+                       {"protocol": "tcp"}, {"protocol": "udp"}, {"protocol": 89}):
+            with self.assertRaises(ValidationError):
+                VALIDATOR.validate(dict(base, services=[dict(base["services"][0], **change)]))
+
+    def test_applications(self):
+        apps = {s["id"]: (s["protocol"], s.get("destination_port"))
+                for t in catalog() for s in t["services"]}
+        for key, proto, port in [
+            ("rdp-tcp", "tcp", 3389), ("rdp-udp", "udp", 3389), ("smb", "tcp", 445),
+            ("ipp", "tcp", 631), ("postgresql", "tcp", 5432), ("dot", "tcp", 853),
+            ("doq", "udp", 853), ("wireguard", "udp", 51820), ("snmp", "udp", 161),
+            ("radius-auth", "udp", 1812), ("sips", "tcp", 5061), ("amqps", "tcp", 5671),
+            ("mdns", "udp", 5353)
+        ]:
+            self.assertEqual(apps[key], (proto, port))
+
     def test_dhcp(self):
         for v, client, server in [(4, 68, 67), (6, 546, 547)]:
             for kind, src, dst in [("request", client, server), ("reply", server, client)]:

@@ -1,6 +1,7 @@
 'use strict';
+load('tests/protocol_helpers.js');
 const source = readFile('luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/catalog.js');
-const library = new Function('baseclass', 'request', '_', source)({ extend: obj => obj }, {}, s => s);
+const library = withProtocols('baseclass', 'request', '_', source)({ extend: obj => obj }, {}, s => s);
 const items = library.entries(JSON.parse(readFile(arguments[0])));
 
 function expect(query, expected) {
@@ -18,4 +19,13 @@ expect('67', ['dhcp4-request/dhcpv4-anfrage', 'dhcp4-reply/dhcpv4-antwort']);
 expect('80', ['web/http']);
 expect('65536', []);
 expect('mqtt tls', ['mqtt/mqtt-tls']);
+expect('ospf', ['routing-ospfv2/ospfv2', 'routing-ospfv3/ospfv3']);
+expect('IP 89', ['routing-ospfv2/ospfv2', 'routing-ospfv3/ospfv3']);
+expect('tcp 89', []);
+expect('TCP 179', ['routing-bgp/bgp']);
+expect('UDP 521', ['routing-ripng/ripng']);
+expect('WireGuard', ['vpn/wireguard']);
+expect('postgresql', ['databases/postgresql']);
+expect('RDP', ['remote-desktop/rdp-udp', 'remote-desktop/rdp-tcp']);
+expect('routing', items.filter(i => i.template.category === 'Routing').map(i => i.key));
 print('Dienstsuche OK, ' + items.length + ' Dienste');

@@ -60,7 +60,11 @@
           "protocol": {
             "enum": [
               "tcp",
-              "udp"
+              "udp",
+              "88",
+              "89",
+              "103",
+              "112"
             ]
           },
           "source_port": {
@@ -77,9 +81,39 @@
         "required": [
           "id",
           "name",
-          "protocol",
-          "destination_port"
-        ]
+          "protocol"
+        ],
+        "if": {
+          "properties": {
+            "protocol": {
+              "enum": [
+                "tcp",
+                "udp"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "destination_port"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "source_port"
+                ]
+              },
+              {
+                "required": [
+                  "destination_port"
+                ]
+              }
+            ]
+          }
+        }
       }
     }
   },

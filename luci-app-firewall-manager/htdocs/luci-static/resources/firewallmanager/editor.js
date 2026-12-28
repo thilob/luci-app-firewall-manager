@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 'require ui';
 'require firewallmanager.groups as groups';
 'require firewallmanager.session as session';
@@ -132,11 +133,11 @@ function groupPanel(state, group) {
 	}
 	for (const { rule, position, active } of group.members) {
 		const endpoint = side => [ rule[side] || _('This router'), rule[side + '_ip'] || '*',
-			rule[side + '_port'] || '*' ].join(' · ');
+			...(protocols.portless(rule.proto) ? [] : [ rule[side + '_port'] || '*' ]) ].join(' · ');
 		content.push(E('div', { 'class': 'cbi-section', 'data-member': rule['.name'] }, [
 			select(rule['.name'], '#' + position + ' · ' + (rule.name || rule['.name'])),
 			E('p', {}, [ active ? _('Enabled') : _('Disabled'), ' · ', rule.target, ' · ',
-				String(rule.proto).toUpperCase(), ' · ', rule.family || _('Any') ]),
+				protocols.label(rule.proto), ' · ', rule.family || _('Any') ]),
 			E('p', {}, [ endpoint('src'), ' → ', endpoint('dest') ]),
 			E('details', {}, [ E('summary', {}, [ _('UCI options') ]), details(rule) ])
 		]));

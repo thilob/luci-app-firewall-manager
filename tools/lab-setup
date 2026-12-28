@@ -15,7 +15,7 @@ for name in luci base; do
     [[ $name != base ]] || repo=openwrt
     if [[ ! -d $name ]]; then
         mkdir "$name.new"
-        git -C "$ROOT/../$repo" archive "$rev" | tar -xf - -C "$name.new"
+        git -C "${FM_REFERENCES:-$ROOT/..}/$repo" archive "$rev" | tar -xf - -C "$name.new"
         mv "$name.new" "$name"
     fi
     echo "$name $rev"

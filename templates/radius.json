@@ -1,0 +1,26 @@
+{
+  "id": "radius",
+  "version": 1,
+  "name": "RADIUS",
+  "category": "Authentication",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "radius-auth",
+      "name": "RADIUS Authentication",
+      "protocol": "udp",
+      "destination_port": 1812
+    },
+    {
+      "id": "radius-acct",
+      "name": "RADIUS Accounting",
+      "protocol": "udp",
+      "destination_port": 1813
+    }
+  ]
+}

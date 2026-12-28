@@ -1,0 +1,25 @@
+{
+  "id": "routing-ldp",
+  "version": 1,
+  "name": "MPLS LDP",
+  "category": "Routing",
+  "family": "any",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "ldp-tcp",
+      "name": "LDP TCP",
+      "protocol": "tcp",
+      "destination_port": 646
+    },
+    {
+      "id": "ldp-udp",
+      "name": "LDP UDP",
+      "protocol": "udp",
+      "destination_port": 646
+    }
+  ]
+}

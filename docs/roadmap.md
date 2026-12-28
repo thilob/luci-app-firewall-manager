@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Die [VM-Abnahmen für 0.1 bis 0.8](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Als Nächstes folgt die Simulation in 0.9. Jede Stufe setzt die Abnahme der vorherigen voraus.
+Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Die [Kompatibilitätsmatrix](release.md) beschreibt den geprüften Umfang. Der Freigabekandidat ist lokal gebaut. Eine stabile 1.0 ist noch nicht veröffentlicht.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|
@@ -12,7 +12,7 @@ Die [VM-Abnahmen für 0.1 bis 0.8](labor.md) auf OpenWrt 25.12.7 x86-64 sind bes
 | 0.6 | Paketweg und Regelvorschau | Text und Grafik stimmen für INPUT, OUTPUT und FORWARD überein |
 | 0.7 | Eigene Vorlagen | Ableiten, Export, Import, ungültige Daten ablehnen, Versionen und A9 |
 | 0.8 | Konflikte und Redundanzen | 58 Offline-Fälle, A6 und A10 in beiden Sprachen, unveränderte Reihenfolge in Traffic Rules |
-| 0.9 | Simulation | A7, NEW und ESTABLISHED getrennt mit VM-Ergebnissen vergleichen |
-| 1.0 | Freigabekandidat | Regressionstests, Übersetzungen, Lizenz, Kompatibilitätsmatrix und Jenkins-Build |
+| 0.9 | Simulation | 39 Offline-Fälle, A7 und Vergleich von NEW und ESTABLISHED mit INPUT-Zählern der VM |
+| 1.0 | Freigabekandidat RC1 r4 | A1 bis A18, 74 Dienste in 31 Vorlagen, 222 deutsche Texte, Apache-2.0, Kompatibilitätsmatrix, lokaler Jenkins-Build und WR3000-Imagevergleich bestanden |
 
 Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle, Portbereiche und zentrale Katalogverteilung.

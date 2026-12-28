@@ -1,0 +1,18 @@
+{
+  "id": "routing-ospfv2",
+  "version": 1,
+  "name": "OSPFv2",
+  "category": "Routing",
+  "family": "ipv4",
+  "directions": [
+    "input",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "ospfv2",
+      "name": "OSPFv2",
+      "protocol": "89"
+    }
+  ]
+}

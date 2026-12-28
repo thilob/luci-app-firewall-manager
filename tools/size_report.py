@@ -29,11 +29,27 @@ def installed_size(dump):
     return int(match[1])
 
 
+def check_metadata(dump, filename):
+    info = dump.split("\npaths:", 1)[0]
+    fields = dict(re.findall(r"^  ([a-z-]+): (.*)$", info, re.M))
+    if re.search(r"^\s*- name: .*\.o$", dump, re.M):
+        raise ValueError("Temporäre Builddatei im Paket")
+    app = "luci-app-firewall-manager"
+    if fields.get("name") not in {app, "luci-i18n-firewall-manager-de"} or (
+            filename != f"{fields['name']}-{fields.get('version')}.apk"):
+        raise ValueError("Paketname oder Version weicht vom Dateinamen ab")
+    if fields.get("license") != "Apache-2.0":
+        raise ValueError("Fehlende oder falsche Lizenz im Paket")
+    if fields.get("origin") != app or fields.get("url") != "https://github.com/thilob/" + app:
+        raise ValueError("Unerwartete Herkunft oder Projektadresse im Paket")
+
+
 def main():
     report = {"utc": datetime.now(timezone.utc).isoformat(), "packages": {}}
     for path in map(Path, sys.argv[1:]):
         dump = subprocess.check_output([SDK / "staging_dir/host/bin/apk",
                                         "adbdump", "--allow-untrusted", path], text=True)
+        check_metadata(dump, path.name)
         size = installed_size(dump)
         report["packages"][path.name] = {"installed": size, "archive": path.stat().st_size}
         print(f"{path.name}  {size} Byte installiert")

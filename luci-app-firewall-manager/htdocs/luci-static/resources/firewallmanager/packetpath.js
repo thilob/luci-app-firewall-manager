@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 
 // Only rule drafts produced by the wizard, never arbitrary existing rules.
 function model(options) {
@@ -8,7 +9,7 @@ function model(options) {
 	const endpoint = side => ({
 		name: options[side] || _('This router'),
 		address: options[side + '_ip'] || _('All addresses'),
-		port: options[side + '_port'] || _('Any')
+		port: protocols.portless(proto) ? null : options[side + '_port'] || _('Any')
 	});
 	const verdict = {
 		ACCEPT: _('If this rule matches, it allows the packet.'),
@@ -18,7 +19,7 @@ function model(options) {
 	return {
 		direction, target, verdict: verdict[target], allowed: target === 'ACCEPT',
 		source: endpoint('src'), destination: endpoint('dest'),
-		protocol: proto.toUpperCase(),
+		protocol: protocols.label(proto),
 		family: family === 'any' ? 'IPv4 + IPv6' : family === 'ipv4' ? 'IPv4' : 'IPv6'
 	};
 }
@@ -28,7 +29,7 @@ function node(title, endpoint) {
 		E('small', {}, [ title ]),
 		E('strong', {}, [ endpoint.name ]),
 		E('span', {}, [ endpoint.address ]),
-		E('span', {}, [ _('Port'), ' ', endpoint.port ])
+		...(endpoint.port == null ? [] : [ E('span', {}, [ _('Port'), ' ', endpoint.port ]) ])
 	]);
 }
 
@@ -59,7 +60,7 @@ return baseclass.extend({
 		const path = model(options);
 		const { source, destination, direction, protocol, family, target, allowed } = path;
 		const link = symbol => E('span', { 'class': 'fm-link' }, [ symbol ]);
-		const describe = ep => [ ep.name, ep.address, _('Port') + ' ' + ep.port ].join(' · ');
+		const describe = ep => [ ep.name, ep.address, ...(ep.port == null ? [] : [ _('Port') + ' ' + ep.port ]) ].join(' · ');
 		return E('figure', { 'class': 'fm-route' + (allowed ? '' : ' fm-stopped'),
 			'data-direction': direction, 'data-target': target }, [
 			E('div', { 'class': 'fm-route-track', 'aria-hidden': 'true' }, [

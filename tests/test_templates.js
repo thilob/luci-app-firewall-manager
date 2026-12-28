@@ -1,14 +1,15 @@
 'use strict';
+load('tests/protocol_helpers.js');
 
 const root = 'luci-app-firewall-manager/htdocs/luci-static/resources/firewallmanager/';
 const base = { extend: obj => obj };
-const groups = new Function('baseclass', readFile(root + 'groups.js'))(base);
+const groups = withProtocols('baseclass', readFile(root + 'groups.js'))(base);
 class TestBlob {
 	constructor(parts) {
 		this.size = encodeURIComponent(parts.join('')).replace(/%../g, 'x').length;
 	}
 }
-const api = new Function('baseclass', 'groups', 'Blob', '_', readFile(root + 'templates.js'))(
+const api = withProtocols('baseclass', 'groups', 'Blob', '_', readFile(root + 'templates.js'))(
 	base, groups, TestBlob, s => s);
 
 function check(condition, name) {
@@ -83,4 +84,13 @@ check(del.operations.length === 1 && del.operations[0].config === 'firewall_mana
 check(api.collect(state, [{ template: sample }]).broken.length === 1, 'Conflict');
 state.metadata[0].data = 'bad';
 check(api.collect(state, []).broken.length === 1 && groups.differences(edit, state).length, 'Corrupt template');
+for (const protocol of ['88', '89', '103', '112']) {
+	const direct = api.derive({ '.type': 'rule', src: 'wan', proto: protocol, src_ip: '192.0.2.2' });
+	check(api.parse(JSON.stringify(direct)).services[0].protocol === protocol &&
+		!JSON.stringify(direct).includes('192.0.2.2'), 'Routing template round trip');
+	for (const key of ['source_port', 'destination_port']) {
+		const item = { ...direct.services[0], [key]: 89 };
+		reject(() => api.parse(JSON.stringify({ ...direct, services: [item] })));
+	}
+}
 print('Vorlagen, Datenschutz, Versionen, Konflikte und Löschung OK');

@@ -1,0 +1,38 @@
+{
+  "id": "monitoring",
+  "version": 1,
+  "name": "Monitoring",
+  "category": "Monitoring",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "snmp",
+      "name": "SNMP",
+      "protocol": "udp",
+      "destination_port": 161
+    },
+    {
+      "id": "snmp-trap",
+      "name": "SNMP Trap",
+      "protocol": "udp",
+      "destination_port": 162
+    },
+    {
+      "id": "syslog",
+      "name": "Syslog",
+      "protocol": "udp",
+      "destination_port": 514
+    },
+    {
+      "id": "syslog-tls",
+      "name": "Syslog TLS",
+      "protocol": "tcp",
+      "destination_port": 6514
+    }
+  ]
+}

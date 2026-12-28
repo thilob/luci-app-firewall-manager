@@ -187,6 +187,10 @@ class Browser:
                 raise RuntimeError(f"Suche {term}: {result}")
 
         search("443", ["web/https", "web/quic"])
+        search("IP 89", ["routing-ospfv2/ospfv2", "routing-ospfv3/ospfv3"])
+        search("BGP", ["routing-bgp/bgp"])
+        search("UDP 51820", ["vpn/wireguard"])
+        search("RDP", ["remote-desktop/rdp-tcp", "remote-desktop/rdp-udp"])
         search("TCP 443", ["web/https"])
         self.js("""document.querySelector('#fm-library input[value="web/https"]').click()""")
         self.js("document.querySelector('#fm-draft summary').click()")

@@ -1,0 +1,26 @@
+{
+  "id": "dns-secure",
+  "version": 1,
+  "name": "Encrypted DNS",
+  "category": "DNS",
+  "family": "any",
+  "directions": [
+    "input",
+    "forward",
+    "output"
+  ],
+  "services": [
+    {
+      "id": "dot",
+      "name": "DNS over TLS (DoT)",
+      "protocol": "tcp",
+      "destination_port": 853
+    },
+    {
+      "id": "doq",
+      "name": "DNS over QUIC (DoQ)",
+      "protocol": "udp",
+      "destination_port": 853
+    }
+  ]
+}

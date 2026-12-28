@@ -1,9 +1,22 @@
 'use strict';
 'require baseclass';
+'require firewallmanager.protocols as protocols';
 'require request';
 'require firewallmanager.preview as preview';
 
 const labels = new Map([
+	[ 'Remote desktop', _('Remote desktop') ],
+	[ 'File sharing', _('File sharing') ],
+	[ 'Printing', _('Printing') ],
+	[ 'Databases', _('Databases') ],
+	[ 'Encrypted DNS', _('Encrypted DNS') ],
+	[ 'Service discovery', _('Service discovery') ],
+	[ 'Monitoring', _('Monitoring') ],
+	[ 'Messaging', _('Messaging') ],
+	[ 'Mesh routing', _('Mesh routing') ],
+	[ 'IP routing', _('IP routing') ],
+	[ 'RADIUS Authentication', _('RADIUS Authentication') ],
+	[ 'RADIUS Accounting', _('RADIUS Accounting') ],
 	[ 'Webserver', _('Web server') ],
 	[ 'Mailserver', _('Mail server') ],
 	[ 'Uhrzeit', _('Time') ],
@@ -20,11 +33,12 @@ function label(name) {
 
 function matches(item, query) {
 	const service = item.service;
-	const words = [ label(item.template.name), label(service.name), service.protocol,
+	const words = [ label(item.template.name), label(service.name), protocols.label(service.protocol), item.template.category,
 		item.template.id, service.id ].join(' ').toLowerCase();
-	const ports = [ service.source_port, service.destination_port ];
+	const numbers = protocols.portless(service.protocol) ? [ Number(service.protocol) ] :
+		[ service.source_port, service.destination_port ];
 	return query.toLowerCase().trim().split(/\s+/).every(term =>
-		/^\d+$/.test(term) ? ports.includes(Number(term)) : words.includes(term));
+		/^\d+$/.test(term) ? numbers.includes(Number(term)) : words.includes(term));
 }
 
 function entries(templates) {
@@ -77,8 +91,8 @@ return baseclass.extend({
 			});
 			const fields = [
 				E('label', {}, [ checkbox, ' ', label(service.name) ]),
-				label(template.name), service.protocol.toUpperCase(),
-				service.source_port ?? '—', service.destination_port,
+				label(template.name), protocols.label(service.protocol),
+				service.source_port ?? '—', service.destination_port ?? '—',
 				template.family === 'any' ? 'IPv4 / IPv6' : template.family === 'ipv4' ? 'IPv4' : 'IPv6',
 				template.directions.join(', ').toUpperCase()
 			];
@@ -100,7 +114,7 @@ return baseclass.extend({
 			draft.invalidate();
 			selection.replaceChildren(...Array.from(chosen.values(), ({ template, service }) =>
 				E('li', {}, [ label(template.name), ' · ', label(service.name), ' · ',
-					service.protocol.toUpperCase(), ' ', service.destination_port ])));
+					protocols.label(service.protocol), service.destination_port ? ' ' + service.destination_port : '' ])));
 		}
 
 		input.addEventListener('input', update);
@@ -116,6 +130,7 @@ return baseclass.extend({
 			E('p', { 'class': 'cbi-map-descr' }, [
 				_('Select services, preview the rules and review changes before staging.')
 			]),
+			E('p', {}, [ _('Search for routing to find routing protocols. IP protocol numbers are not ports. Check peer addresses and configured ports before allowing traffic.') ]),
 			E('label', { 'for': 'fm-search' }, [ _('Search by service, protocol or port') ]), ' ', input,
 			count, selection, clear, draft.node,
 			E('div', { 'style': 'overflow-x:auto', 'role': 'region', 'tabindex': '0',

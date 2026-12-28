@@ -12,6 +12,7 @@ feed="$LAB/luci"
 if [[ ! -x "$feed/build/i18n-scan.pl" ]]; then feed=../luci; fi
 python3 tests/test_catalog.py -v
 python3 tests/test_package.py -v
+python3 tests/test_release.py -v
 python3 tests/test_size.py -v
 /usr/lib/webkit2gtk-4.1/jsc tests/test_view.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_groups.js
@@ -20,6 +21,7 @@ python3 tests/test_size.py -v
 /usr/lib/webkit2gtk-4.1/jsc tests/test_templates.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_matrix.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_conflicts.js -- "$feed/modules/luci-base/htdocs/luci-static/resources/validation.js"
+/usr/lib/webkit2gtk-4.1/jsc tests/test_simulation.js -- "$feed/modules/luci-base/htdocs/luci-static/resources/validation.js"
 python3 tools/build_catalog.py .lab/catalog.json
 /usr/lib/webkit2gtk-4.1/jsc tests/test_library.js -- .lab/catalog.json
 /usr/lib/webkit2gtk-4.1/jsc tests/test_preview.js -- .lab/catalog.json "$feed/modules/luci-base/htdocs/luci-static/resources/validation.js"
