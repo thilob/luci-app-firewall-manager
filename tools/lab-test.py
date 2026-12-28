@@ -55,11 +55,12 @@ def verify(label):
         raise RuntimeError("Firewallzustand abweichend")
 
 
-if not (lab / "packages.img").is_file():
+upgrade = sys.argv[1:] == ["--upgrade"]
+if not upgrade and not (lab / "packages.img").is_file():
     raise SystemExit("Zuerst tools/lab-sign ausführen")
 
 preview = sys.argv[1:] == ["--preview"]
-mode = "--preview" if preview else "--test"
+mode = "--upgrade" if upgrade else "--preview" if preview else "--test"
 preview_port = int(os.environ["FM_PREVIEW_PORT"]) if preview else None
 logfile = f"preview-{preview_port}-serial.log" if preview else "test-serial.log"
 vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
@@ -78,6 +79,10 @@ try:
         menu = "/usr/share/luci/menu.d/luci-app-firewall-manager.json"
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")
         baseline = state("Vorher")
+        if upgrade:
+            import lab_upgrade
+            lab_upgrade.verify(run, os.environ["FM_UPGRADE_VERSION"])
+            sys.exit(0)
         if preview:
             print(run("apk --no-network add /mnt/*.apk"))
             run(f"test -s {menu} && apk info -e luci-i18n-firewall-manager-de")

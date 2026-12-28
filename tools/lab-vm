@@ -13,6 +13,10 @@ fi
 port=18081
 case "${1:-}" in
     --test) port=18082 ;;
+    --upgrade)
+        port=18082
+        drive=(-drive "file=${FM_UPGRADE_DISK:?},format=raw,if=virtio,readonly=on")
+        ;;
     --preview)
         port=$FM_PREVIEW_PORT
         if [[ ! $port =~ ^[1-9][0-9]{3,4}$ ]] ||

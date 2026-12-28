@@ -16,3 +16,9 @@ Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestande
 | 1.0 | Freigabekandidat RC1 r4 | A1 bis A18, 74 Dienste in 31 Vorlagen, 222 deutsche Texte, Apache-2.0, Kompatibilitätsmatrix, lokaler Jenkins-Build und WR3000-Imagevergleich bestanden |
 
 Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle, Portbereiche und zentrale Katalogverteilung.
+
+## Nach RC1 r4
+
+Upgrade, 500 zusätzliche Regeln und Code-Review sind im [Laborbericht](labor.md) und in der [Freigabeprüfung](release.md) dokumentiert. Offen bleiben die persönliche Sichtprüfung und der isolierte Hardwaretest.
+
+Für 1.1 ist die nachträgliche Gruppierung vorhandener Regeln der erste Schritt. Die Reihenfolge in Traffic Rules und alle unbekannten Optionen müssen dabei erhalten bleiben. Anschließend folgen Duplizieren, Sammelbearbeitung, Sortierung, Favoriten, Portbereiche und Gruppenaustausch. Für 1.2 sind wiederverwendbare Netzwerkobjekte mit einer Vorschau der betroffenen Regeln vorgesehen.

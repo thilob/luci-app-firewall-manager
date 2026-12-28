@@ -3,8 +3,8 @@ set -euo pipefail
 source "$(dirname "$0")/lab-env"
 cd "$ROOT"
 case "${1:-}" in
-    ""|--offline|--groups|--preview) ;;
-    *) echo "Aufruf: tools/lab-test [--offline|--groups|--preview]" >&2; exit 2 ;;
+    ""|--offline|--groups|--upgrade|--preview) ;;
+    *) echo "Aufruf: tools/lab-test [--offline|--groups|--upgrade|--preview]" >&2; exit 2 ;;
 esac
 if (( $# > 1 )); then exit 2; fi
 mkdir -p "$LAB"
@@ -30,4 +30,22 @@ msgfmt --check -o /dev/null "$app/po/de/firewall-manager.po"
 msgcmp "$app/po/de/firewall-manager.po" "$app/po/templates/firewall-manager.pot"
 "$feed/build/i18n-scan.pl" "$app" | msgcmp "$app/po/de/firewall-manager.po" -
 if [[ ${1:-} == --offline ]]; then exit 0; fi
+if [[ ${1:-} == --upgrade ]]; then
+    stage=$(mktemp -d "$LAB/upgrade.XXXXXX")
+    trap 'rm -f "$stage.img" "$stage"/*.apk "$stage/test.pem.pub" "$stage/fixture" "$stage/metadata" "$stage/disk.img"; rmdir "$stage"' EXIT
+    cp "$LAB/packages/test.pem.pub" "$stage/"
+    for name in luci-app-firewall-manager luci-i18n-firewall-manager-de; do
+        for v in 0.8-r2 0.9-r1 "$version-r$release"; do
+            cp "$LAB/packages/$name-$v.apk" "$stage/"
+        done
+    done
+    "$LAB/sdk/staging_dir/host/bin/apk" --keys-dir "$stage" verify "$stage"/*.apk
+    python3 tools/lab_upgrade.py "$stage"
+    export FM_UPGRADE_DISK="$stage/disk.img" FM_UPGRADE_VERSION="$version-r$release"
+    truncate -s 16M "$stage.img"
+    mkfs.ext4 -q -F -d "$stage" "$stage.img"
+    mv "$stage.img" "$FM_UPGRADE_DISK"
+    python3 -u tools/lab-test.py --upgrade
+    exit 0
+fi
 exec python3 -u tools/lab-test.py "$@"
