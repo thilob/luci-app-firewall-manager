@@ -11,11 +11,11 @@ function enabled(rule) {
 }
 
 function supported(rule) {
-	const proto = Array.isArray(rule.proto) ? rule.proto : [ rule.proto ];
+	const proto = [rule.proto ?? 'tcpudp'].flat().flatMap(v => String(v).split(/\s+/));
 	return rule['.anonymous'] === false && enabled(rule) !== null &&
 		[ 'ACCEPT', 'DROP', 'REJECT' ].includes(rule.target) &&
-		proto.length === 1 && protocols.supported(protocols.canonical(proto[0])) &&
-		(!protocols.portless(proto[0]) || (rule.src_port == null && rule.dest_port == null)) &&
+		proto.length && proto.every(p => /^[a-zA-Z0-9_-]+$/.test(p)) &&
+		(!proto.some(protocols.portless) || (rule.src_port == null && rule.dest_port == null)) &&
 		!!(rule.src || rule.dest);
 }
 
@@ -59,7 +59,7 @@ function resolve(sections, metadata) {
 
 		for (const ref of new Set(refs)) {
 			const item = index.get(ref);
-			if (typeof ref !== 'string' || !/^fm_r_[0-9a-f]{32}$/.test(ref) || conflicts.has(ref))
+			if (typeof ref !== 'string' || !/^[a-zA-Z0-9_]+$/.test(ref) || conflicts.has(ref))
 				issues.push({ id: ref, reason: 'ambiguous' });
 			else if (!item)
 				issues.push({ id: ref, reason: 'missing' });
@@ -187,7 +187,12 @@ function differences(draft, latest) {
 // Only accept the rule options emitted by the read-only preview.
 function create(state, draft, label, random = globalThis.crypto) {
 	const baseline = fingerprint(state);
-	const used = new Set([ ...state.sections, ...state.metadata ].map(row => row['.name']));
+	const allocate = allocator(state, random);
+	return createRules(state, draft, label, baseline, allocate);
+}
+
+function allocator(state, random = globalThis.crypto) {
+	const used = new Set([ ...state.sections, ...state.metadata ].flatMap(row => [ row['.name'], ...[row.member].flat() ]));
 	for (const config of [ 'firewall', 'firewall_manager' ]) {
 		for (const change of state.changes[config] || []) {
 			used.add(change[1]);
@@ -195,7 +200,7 @@ function create(state, draft, label, random = globalThis.crypto) {
 				used.add(change[2]);
 		}
 	}
-	function allocate(prefix) {
+	return function allocate(prefix) {
 		for (let attempt = 0; attempt < 8; attempt++) {
 			const bytes = random.getRandomValues(new Uint8Array(16));
 			const id = prefix + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -205,8 +210,10 @@ function create(state, draft, label, random = globalThis.crypto) {
 			}
 		}
 		throw new Error('id-collision');
-	}
+	};
+}
 
+function createRules(state, draft, label, baseline, allocate) {
 	const operations = [];
 	const rules = state.sections.filter(s => s['.type'] === 'rule');
 	const names = new Set(rules.map(s => s.name));
@@ -217,7 +224,7 @@ function create(state, draft, label, random = globalThis.crypto) {
 	for (const { options, position } of draft.rules) {
 		if (!options.name || names.has(options.name) || position !== rules.length + operations.length + 1 ||
 		    (!protocols.portless(options.proto) && !options.dest_port) || ![ 'ipv4', 'ipv6', 'any' ].includes(options.family) ||
-		    !supported({ ...options, '.anonymous': false }) ||
+		    !protocols.supported(options.proto) || !supported({ ...options, '.anonymous': false }) ||
 		    Object.entries(options).some(([key, val]) => !allowed.has(key) || typeof val !== 'string'))
 			throw new Error('invalid-draft');
 		names.add(options.name);
@@ -233,4 +240,4 @@ function create(state, draft, label, random = globalThis.crypto) {
 	return freezeCopy({ baseline, action: 'create', operations });
 }
 
-return baseclass.extend({ fingerprint, freezeCopy, resolve, snapshot, prepare, differences, create });
+return baseclass.extend({ fingerprint, freezeCopy, resolve, snapshot, prepare, differences, create, allocator, enabled, supported });

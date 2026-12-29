@@ -8,6 +8,13 @@
 function reflected(operation, state) {
 	const rows = operation.config === 'firewall' ? state.sections : state.metadata;
 	const row = rows.find(section => section['.name'] === operation.id);
+	if (operation.kind === 'order')
+		return JSON.stringify(rows.map(r => r['.name'])) === JSON.stringify(operation.values.sections);
+	if (operation.kind === 'rename') {
+		const named = rows.find(r => r['.name'] === operation.values.name);
+		return !row && named?.['.anonymous'] === false && Object.keys(operation.before).every(key =>
+			key === '.name' || key === '.anonymous' || JSON.stringify(named[key]) === JSON.stringify(operation.before[key]));
+	}
 	if (operation.kind === 'remove')
 		return !row;
 	if (operation.kind === 'add' && (row?.['.type'] !== operation.type || row['.anonymous'] !== false))
@@ -24,7 +31,8 @@ function review(draft) {
 		used = true;
 
 		const current = await session.read();
-		if (current.writable === false)
+		if (current.writable === false || draft.operations.some(op =>
+			(op.kind === 'rename' && !current.canRename) || (op.kind === 'order' && !current.canOrder)))
 			throw new Error("read-only");
 		const changes = groups.differences(draft, current);
 		if (changes.length)

@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Die [Kompatibilitätsmatrix](release.md) beschreibt den geprüften Umfang. Der Freigabekandidat ist lokal gebaut. Eine stabile 1.0 ist noch nicht veröffentlicht.
+Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestanden. Die [Kompatibilitätsmatrix](release.md) beschreibt den geprüften Umfang. Der [Freigabekandidat](https://github.com/thilob/luci-app-firewall-manager/releases/tag/v1.0-rc1-r4) ist als Vorabversion verfügbar. Eine stabile 1.0 ist noch nicht veröffentlicht.
 
 | Version | Lieferumfang | Nachweis |
 |---|---|---|
@@ -14,11 +14,12 @@ Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestande
 | 0.8 | Konflikte und Redundanzen | 58 Offline-Fälle, A6 und A10 in beiden Sprachen, unveränderte Reihenfolge in Traffic Rules |
 | 0.9 | Simulation | 39 Offline-Fälle, A7 und Vergleich von NEW und ESTABLISHED mit INPUT-Zählern der VM |
 | 1.0 | Freigabekandidat RC1 r4 | A1 bis A18, 74 Dienste in 31 Vorlagen, 222 deutsche Texte, Apache-2.0, Kompatibilitätsmatrix, lokaler Jenkins-Build und WR3000-Imagevergleich bestanden |
+| 1.1 | Entwicklungsstand r2 | Gruppierung, Duplizieren, Sammelaktionen, Sortieren, Favoriten, Portlisten und Gruppenaustausch. [Laborprotokoll](labor.md#11-r2) |
 
-Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle, Portbereiche und zentrale Katalogverteilung.
+Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle und zentrale Katalogverteilung.
 
 ## Nach RC1 r4
 
 Upgrade, 500 zusätzliche Regeln und Code-Review sind im [Laborbericht](labor.md) und in der [Freigabeprüfung](release.md) dokumentiert. Offen bleiben die persönliche Sichtprüfung und der isolierte Hardwaretest.
 
-Für 1.1 ist die nachträgliche Gruppierung vorhandener Regeln der erste Schritt. Die Reihenfolge in Traffic Rules und alle unbekannten Optionen müssen dabei erhalten bleiben. Anschließend folgen Duplizieren, Sammelbearbeitung, Sortierung, Favoriten, Portbereiche und Gruppenaustausch. Für 1.2 sind wiederverwendbare Netzwerkobjekte mit einer Vorschau der betroffenen Regeln vorgesehen.
+Für 1.2 sind wiederverwendbare Netzwerkobjekte mit einer Vorschau der betroffenen Regeln vorgesehen.

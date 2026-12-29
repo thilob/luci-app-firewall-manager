@@ -14,6 +14,7 @@ async function test() {
 	const calls = [];
 	const rpc = {
 		declare(spec) {
+			if (spec.object === 'uci' && spec.method === 'rename') return async (...args) => { calls.push(args); };
 			check(spec.object === 'session' && spec.method === 'access', 'Unexpected RPC');
 			return async (...args) => !denied.has(args.join('/'));
 		}
@@ -35,11 +36,17 @@ async function test() {
 			calls.push([config, type, id, values]);
 			return id;
 		},
+		async callOrder(...args) { calls.push(args); },
 		async callSet(...args) { calls.push(args); },
 		async callDelete(...args) { calls.push(args); }
 	};
 	const session = create(baseclass, uci, rpc);
 	check((await session.read()).writable, 'Expected full access');
+	denied.add('ubus/uci/order');
+	denied.add('ubus/uci/rename');
+	const restricted = await session.read();
+	check(restricted.writable && !restricted.canOrder && !restricted.canRename, 'Granular permissions');
+	denied.clear();
 	for (const permission of [ 'uci/firewall/write', 'uci/firewall_manager/write', 'ubus/uci/add',
 		'ubus/uci/set', 'ubus/uci/delete', 'firewall_manager', 'changes' ]) {
 		denied.add(permission);
@@ -61,6 +68,12 @@ async function test() {
 		catch (error) { blocked = true; }
 		check(blocked && calls.length === 3, 'Unexpected operation');
 	}
+	const name = 'fm_r_' + '1'.repeat(32);
+	await session.stage({ config: 'firewall', kind: 'rename', id: 'cfgabc', values: { name } });
+	await session.stage({ config: 'firewall', kind: 'order', values: { sections: [name, 'b'] } });
+	check(JSON.stringify(calls.slice(3)) === JSON.stringify([
+		['firewall', 'cfgabc', name], ['firewall', [name, 'b']]
+	]), 'Rename and order');
 }
 
 let failure = new Error('Test did not finish');

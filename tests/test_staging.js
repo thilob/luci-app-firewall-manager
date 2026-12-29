@@ -44,6 +44,20 @@ function fixture(mode) {
 }
 
 async function test() {
+	for (const kind of ['order', 'rename']) {
+		const op = { config: 'firewall', kind, id: member[0], before: initial.sections[0],
+			values: kind === 'order' ? { sections: member.slice().reverse() } : { name: 'fm_r_' + 'e'.repeat(32) } };
+		const request = groups.freezeCopy({ baseline: groups.fingerprint(initial), operations: [op] });
+		const blocked = fixture('ignored');
+		let denied = false;
+		try { await staging.review(request)(request, blocked); }
+		catch (error) { denied = error.message === 'read-only'; }
+		check(denied && blocked.calls.length === 0, 'Lost permission: ' + kind);
+		const ignored = fixture('ignored');
+		ignored.state.canRename = ignored.state.canOrder = true;
+		const result = await staging.review(request)(request, ignored);
+		check(result.status === 'mismatch' && result.missing.length === 1, 'Ignored RPC: ' + kind);
+	}
 	const draft = groups.prepare(initial, id, 'disable', member);
 	const restricted = fixture("ok");
 	restricted.state.writable = false;

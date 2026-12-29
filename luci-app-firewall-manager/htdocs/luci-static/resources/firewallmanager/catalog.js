@@ -38,7 +38,10 @@ function matches(item, query) {
 	const numbers = protocols.portless(service.protocol) ? [ Number(service.protocol) ] :
 		[ service.source_port, service.destination_port ];
 	return query.toLowerCase().trim().split(/\s+/).every(term =>
-		/^\d+$/.test(term) ? numbers.includes(Number(term)) : words.includes(term));
+		/^\d+$/.test(term) ? numbers.flat().some(n => {
+			const range = protocols.interval(n);
+			return range && +term >= range[0] && +term <= range[1];
+		}) : words.includes(term));
 }
 
 function entries(templates) {
@@ -73,6 +76,24 @@ return baseclass.extend({
 		const selection = E('ul', { 'id': 'fm-selection' });
 		const clear = E('button', { 'type': 'button', 'class': 'btn' }, [ _('Clear selection') ]);
 		const chosen = new Map();
+		const storage = 'firewall-manager.favorites.1';
+		let favorites = new Set();
+		try {
+			const saved = JSON.parse(localStorage.getItem(storage));
+			if (Array.isArray(saved))
+				favorites = new Set(saved);
+		}
+		catch (error) { /* Browser storage is optional. */ }
+		const filter = E('button', { type: 'button', 'class': 'btn', id: 'fm-favorites',
+			'aria-pressed': 'false' }, [ '★ ', _('Favorites only') ]);
+		let favoritesOnly = false;
+		filter.addEventListener('click', () => {
+			favoritesOnly = !favoritesOnly;
+			filter.setAttribute('aria-pressed', String(favoritesOnly));
+			filter.textContent = favoritesOnly ? _('Show all services') : '★ ' + _('Favorites only');
+			update();
+		});
+		const notice = E('small', { role: 'status' });
 		const draft = preview.render(state, chosen);
 		if (state)
 			register(draft);
@@ -89,10 +110,27 @@ return baseclass.extend({
 					chosen.delete(key);
 				update();
 			});
+			const star = E('button', { type: 'button', 'class': 'btn', 'data-favorite': key,
+				'aria-label': _('Favorite') + ' · ' + label(service.name) });
+			function paint() {
+				star.textContent = favorites.has(key) ? '★' : '☆';
+				star.setAttribute('aria-pressed', String(favorites.has(key)));
+			}
+			star.addEventListener('click', () => {
+				if (favorites.has(key))
+					favorites.delete(key);
+				else
+					favorites.add(key);
+				try { localStorage.setItem(storage, JSON.stringify(Array.from(favorites))); }
+				catch (error) { notice.textContent = _('Favorites are available only until reload.'); }
+				paint();
+				update();
+			});
+			paint();
 			const fields = [
-				E('label', {}, [ checkbox, ' ', label(service.name) ]),
+				E('span', {}, [ star, ' ', E('label', {}, [ checkbox, ' ', label(service.name) ]) ]),
 				label(template.name), protocols.label(service.protocol),
-				service.source_port ?? '—', service.destination_port ?? '—',
+				protocols.formatPorts(service.source_port ?? '—'), protocols.formatPorts(service.destination_port ?? '—'),
 				template.family === 'any' ? 'IPv4 / IPv6' : template.family === 'ipv4' ? 'IPv4' : 'IPv6',
 				template.directions.join(', ').toUpperCase()
 			];
@@ -103,7 +141,7 @@ return baseclass.extend({
 		function update() {
 			let found = 0;
 			for (const { item, row } of rows) {
-				const visible = matches(item, input.value);
+				const visible = (!favoritesOnly || favorites.has(item.key)) && matches(item, input.value);
 				row.style.display = visible ? '' : 'none';
 				if (visible)
 					found++;
@@ -132,7 +170,7 @@ return baseclass.extend({
 			]),
 			E('p', {}, [ _('Search for routing to find routing protocols. IP protocol numbers are not ports. Check peer addresses and configured ports before allowing traffic.') ]),
 			E('label', { 'for': 'fm-search' }, [ _('Search by service, protocol or port') ]), ' ', input,
-			count, selection, clear, draft.node,
+			count, selection, clear, ' ', filter, ' ', notice, draft.node,
 			E('div', { 'style': 'overflow-x:auto', 'role': 'region', 'tabindex': '0',
 				'aria-label': _('Service library') }, [
 				E('table', { 'class': 'table', 'style': 'min-width:42rem' }, [

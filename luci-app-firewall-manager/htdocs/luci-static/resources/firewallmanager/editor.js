@@ -2,11 +2,15 @@
 'require baseclass';
 'require firewallmanager.protocols as protocols';
 'require ui';
+'require firewallmanager.management as management';
 'require firewallmanager.groups as groups';
 'require firewallmanager.session as session';
 'require firewallmanager.staging as staging';
 
 const actions = {
+	groupExisting: _('Group selected rules'), duplicate: _('Duplicate selection'),
+	duplicateGroup: _('Duplicate group'), importGroup: _('Import group'), order: _('Review order'),
+	batchEnable: _('Enable selection'), batchDisable: _('Disable selection'), batchTarget: _('Change selected actions'),
 	saveTemplate: _('Save template'), removeTemplate: _('Delete template'),
 	target: _('Change action'), enable: _('Enable'), disable: _('Disable'), detach: _('Detach members'),
 	dissolve: _('Dissolve group'), delete: _('Delete selected rules'), create: _('Create rules')
@@ -69,9 +73,15 @@ function review(state, draft) {
 		return;
 	const confirm = staging.review(draft);
 	const nodes = [ pending(state.changes) ];
+	if (draft.action === 'order')
+		nodes.push(E('p', { 'class': 'alert-message warning' }, [
+			_('Changing the order can change which rule matches first. Check Traffic Rules before applying.')
+		]));
+	if (draft.operations.some(op => op.kind === 'rename'))
+		nodes.push(E('p', {}, [ _('Anonymous sections receive permanent IDs. Rule names, options and positions stay unchanged.') ]));
 	for (const op of draft.operations) {
 		const title = (op.position ? '#' + op.position + ' · ' : '') + op.config + ' · ' + op.id;
-		nodes.push(E('strong', {}, [ title ]));
+		nodes.push(E('strong', {}, [ title, ' · ', op.kind ]));
 		if ((op.values?.target ?? op.before?.target) === 'ACCEPT' &&
 		    (op.values?.src || op.before?.src) && !(op.values?.dest || op.before?.dest) &&
 		    (op.values?.enabled === '1' || op.values?.target === 'ACCEPT'))
@@ -104,6 +114,136 @@ function review(state, draft) {
 	save.disabled = !draft.operations.length;
 	nodes.push(E('div', { 'class': 'button-row' }, [ cancel, ' ', save ]));
 	ui.showModal(actions[draft.action], nodes);
+}
+
+function attempt(callback) {
+	try { callback(); }
+	catch (error) {
+		ui.addNotification(null, E('p', {}, [
+			_('Check the selection, group name, available zones and supported rule options. Do not select rules already assigned to a group when grouping.')
+		]));
+	}
+}
+
+function exchange(state, group) {
+	const copy = E('input', { type: 'text', maxlength: 80, 'aria-label': _('Group name'),
+		value: ((group.name || 'FM').slice(0, 75) + ' (2)') });
+	return E('div', {}, [
+		E('p', {}, [ _('Group files contain addresses, names and all rule options. Keep them private.') ]),
+		button(_('Export group'), 'exportGroup', () => attempt(() => {
+			const text = management.serialize(group);
+			const a = E('a', { download: 'firewall-manager-group.json' });
+			a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+		})),
+		...(state.writable ? [ ' ', copy, ' ', button(actions.duplicateGroup, 'duplicateGroup', () =>
+			attempt(() => review(state, management.prepare(state, 'duplicateGroup',
+				group.members.map(item => item.rule['.name']), copy.value)))) ] : [])
+	]);
+}
+
+function toolsPanel(state) {
+	const rules = state.sections.filter(s => s['.type'] === 'rule');
+	const assigned = new Set(state.metadata.filter(s => s['.type'] === 'group').flatMap(s => s.member || []));
+	const list = E('ol', { id: 'fm-order' });
+	const name = E('input', { type: 'text', id: 'fm-batch-name', maxlength: 80 });
+	const target = E('select', { id: 'fm-batch-target', 'aria-label': _('Action') },
+		[ '', 'ACCEPT', 'DROP', 'REJECT' ].map(v => E('option', { value: v }, [ v || '—' ])));
+	const filter = E('input', { type: 'search', 'aria-label': _('Filter rules'), placeholder: _('Filter rules') });
+	const count = E('span', { role: 'status' });
+	let dragged = null;
+	const rows = () => Array.from(list.children);
+	const selected = () => rows().filter(row => row.querySelector('input').checked).map(row => row.dataset.rule);
+	const order = button(actions.order, 'order', () => attempt(() =>
+		review(state, management.prepare(state, 'order', rows().map(row => row.dataset.rule)))));
+	order.disabled = true;
+	function refresh() {
+		count.textContent = _('Selected') + ': ' + selected().length;
+	}
+	function move(row, to, after) {
+		if (!to || row === to || filter.value)
+			return;
+		list.insertBefore(row, after ? to.nextSibling : to);
+		order.disabled = rows().every((r, i) => r.dataset.rule === rules[i]['.name']);
+	}
+	function populate() {
+		for (const [i, rule] of rules.entries()) {
+			const id = rule['.name'];
+			const check = E('input', { type: 'checkbox', autocomplete: 'off' });
+			check.addEventListener('change', refresh);
+			const row = E('li', { 'data-rule': id, style: 'padding:.4em;border-bottom:1px solid #aaa' }, [
+				E('label', {}, [ check, ' ', rule.name || id, ' · ', rule.src || _('This router'), ' → ',
+					rule.dest || _('This router'), ' · ', rule.target || '—', ' · ', rule.proto || 'tcpudp',
+					' ', String(rule.dest_port || ''), ' · ', groups.enabled(rule) ? _('Enabled') : _('Disabled'),
+					assigned.has(id) ? ' · ' + _('Grouped') : '' ])
+			]);
+			if (state.canOrder) {
+				row.draggable = true;
+				row.addEventListener('dragstart', e => {
+					dragged = row;
+					e.dataTransfer.setData('text/plain', String(i));
+				});
+				row.addEventListener('dragend', () => { dragged = null; });
+				row.addEventListener('dragover', e => { if (dragged) e.preventDefault(); });
+				row.addEventListener('drop', e => {
+					e.preventDefault();
+					if (dragged)
+						move(dragged, row, rows().indexOf(dragged) < rows().indexOf(row));
+					dragged = null;
+				});
+				row.prepend(button('↑', 'up', () => move(row, row.previousElementSibling, false)),
+					button('↓', 'down', () => move(row, row.nextElementSibling, true)), ' ');
+			}
+			list.appendChild(row);
+		}
+		refresh();
+	}
+	filter.addEventListener('input', () => {
+		for (const row of rows()) {
+			row.hidden = !row.textContent.toLowerCase().includes(filter.value.toLowerCase());
+			row.draggable = state.canOrder && !filter.value;
+			for (const b of row.querySelectorAll('button'))
+				b.disabled = !!filter.value;
+		}
+	});
+	const run = action => button(actions[action], action, () => attempt(() => review(state,
+		management.prepare(state, action, selected(), action === 'batchTarget' ? target.value : name.value))));
+	const panel = E('details', { id: 'fm-batch', 'class': 'cbi-section' }, [
+		E('summary', {}, [ _('Select, group and sort rules') ]),
+		E('p', {}, [ _('Select at least two ungrouped rules for a new group. Copies and imports are appended disabled.') ]),
+		E('label', {}, [ _('Group name'), ' ', name ]), ' ', run('groupExisting'), ' ', run('duplicate'),
+		E('p', {}, [ run('batchEnable'), ' ', run('batchDisable'), ' ', target, ' ', run('batchTarget') ]),
+		...(state.canOrder ? [ E('p', {}, [ _('Drag rows or use arrows without a filter. Review the order separately.'), ' ', order ]) ] : []),
+		filter, ' ', button(_('Select visible'), 'visible', () => {
+			for (const row of rows())
+				if (!row.hidden) row.querySelector('input').checked = true;
+			refresh();
+		}), ' ', button(_('Clear selection'), 'none', () => {
+			for (const row of rows()) row.querySelector('input').checked = false;
+			refresh();
+		}), ' ', count, list
+	]);
+	panel.addEventListener('toggle', () => {
+		if (panel.open && !list.children.length)
+			populate();
+	});
+	const file = E('input', { type: 'file', accept: '.json,application/json', id: 'fm-group-file' });
+	return E('div', {}, [ panel, E('details', { 'class': 'cbi-section' }, [
+		E('summary', {}, [ actions.importGroup ]),
+		E('p', {}, [ _('Import up to 128 rules and 64 KiB. Rules start disabled. Unsupported options cancel the entire import.') ]),
+		file, ' ', button(actions.importGroup, 'importGroup', async () => {
+			try {
+				const f = file.files[0];
+				if (!f || f.size > 65536)
+					throw new Error('size');
+				review(state, management.importGroup(state, await f.text()));
+			}
+			catch (error) {
+				ui.addNotification(null, E('p', {}, [ _('Invalid group file, unsupported options or missing zones.') ]));
+			}
+		})
+	]) ]);
 }
 
 function groupPanel(state, group) {
@@ -178,6 +318,8 @@ function groupPanel(state, group) {
 		update();
 		content.push(E('p', {}, controls));
 	}
+	if (!group.issues.length)
+		content.push(exchange(state, group));
 	return E('details', { 'class': 'cbi-section', 'data-group': group.id }, content);
 }
 
@@ -191,6 +333,7 @@ return baseclass.extend({
 			E('p', {}, [ _('Detaching or dissolving keeps the firewall rules. Deleting removes the selected rules.') ]),
 			...(model.groups.length ? model.groups.map(group => groupPanel(state, group)) :
 				[ E('p', {}, [ _('No groups. Select multiple services to create one.') ]) ]),
+			...(state.writable ? [ toolsPanel(state) ] : []),
 			pending(state.changes)
 		]);
 	},

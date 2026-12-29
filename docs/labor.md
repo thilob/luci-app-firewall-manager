@@ -32,9 +32,9 @@ tools/lab-vm
 
 Nach dem Start die Konsole mit Enter aktivieren. LuCI ist unter [127.0.0.1:18081](http://127.0.0.1:18081/cgi-bin/luci/) erreichbar. Die frische VM hat kein gesetztes Root-Passwort. Nur auf einem vertrauenswürdigen Entwicklungsrechner starten. QEMU verwendet TCG, einen temporären Snapshot und ein eingeschränktes Benutzernetz mit genau einer lokalen Portweiterleitung. Keine Bridge, kein TAP und kein Zugriff auf produktive Netze. Der automatische Test verwendet einen eigenen Snapshot auf 127.0.0.1 Port 18082. Das Signierskript ersetzt das Paketabbild durch Umbenennen. Bereits gestartete Gäste behalten ihr bisheriges Abbild.
 
-Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18092](http://127.0.0.1:18092/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-18092-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-10r4` beendet `systemctl --user stop firewall-manager-preview-10r4` den Dienst.
+Für eine Vorschau mit bereits installierten Paketen nach `tools/lab-sign` den Befehl `tools/lab-test --preview` ausführen. Die VM ist nach der Bereitschaftsmeldung unter [Firewall Manager auf Port 18093](http://127.0.0.1:18093/cgi-bin/luci/admin/network/firewall-manager) erreichbar. Der Modus prüft die Firewall-Prüfsumme nach der Installation. Das serielle Protokoll liegt in `.lab/preview-18093-serial.log`. Im Vordergrund beendet Strg+C die VM. Bei Start als Benutzerdienst mit dem Namen `firewall-manager-preview-11` beendet `systemctl --user stop firewall-manager-preview-11` den Dienst.
 
-Eine weitere Vorschau lässt sich mit einem freien lokalen Port starten, etwa mit `FM_PREVIEW_PORT=18093 tools/lab-test --preview`. Die Ports 18081 und 18082 sind für die Konsolen-VM und die automatische Abnahme reserviert. Das Protokoll enthält den gewählten Port im Dateinamen.
+Eine weitere Vorschau lässt sich mit einem freien lokalen Port starten, etwa mit `FM_PREVIEW_PORT=18094 tools/lab-test --preview`. Die Ports 18081, 18082 und 18084 sind für die Konsolen-VM und die automatische Abnahme reserviert. Das Protokoll enthält den gewählten Port im Dateinamen.
 
 Für die manuelle Abnahme nach `lab-sign` ausschließlich in der seriellen VM-Konsole ausführen.
 
@@ -261,8 +261,39 @@ Der dritte Durchlauf von `tools/lab-test --groups` endete mit „VM-Abnahme best
 
 ### Upgrade und großer Regelbestand am 28.12.2026
 
-`tools/lab-test --upgrade` benötigt die lokal signierten App- und Sprachpakete für `0.8-r2`, `0.9-r1` und die aktuelle Version sowie den passenden öffentlichen Testschlüssel in `.lab/packages/`. Die alten Pakete sind keine Bestandteile des Checkouts. Die Prüfung verwendet wie die Gruppenabnahme Port 18082 und darf nicht gleichzeitig mit ihr laufen. Das Skript prüft die sechs Signaturen, erstellt ein temporäres Laufwerk und startet eine neue QEMU-Sitzung im Snapshot-Modus. Die Vorschau und ihr Paketlaufwerk bleiben unverändert.
+Für den damaligen Lauf benötigte `tools/lab-test --upgrade` die lokal signierten App- und Sprachpakete für `0.8-r2`, `0.9-r1` und `1.0_rc1-r4` sowie den passenden öffentlichen Testschlüssel in `.lab/packages/`. Die alten Pakete sind keine Bestandteile des Checkouts. Die Prüfung verwendet wie die Gruppenabnahme Port 18082 und darf nicht gleichzeitig mit ihr laufen. Das Skript prüft die sechs Signaturen, erstellt ein temporäres Laufwerk und startet eine neue QEMU-Sitzung im Snapshot-Modus. Die Vorschau und ihr Paketlaufwerk bleiben unverändert.
 
 Unter 0.8-r2 wurden 500 benannte TCP-Regeln mit verschiedenen Zielports für LAN → WAN und eine Gruppe mit der ersten und letzten Regel angelegt. Nach jedem Upgrade bis 1.0_rc1-r4 waren die SHA-256-Werte von `/etc/config/firewall` und `/etc/config/firewall_manager` unverändert. `fw4 check` bestand. Chrome zeigte die 500 Namen in Reihenfolge und die Gruppe in beiden Sprachen an. Es verblieben keine UCI-Vormerkungen. Vom Seitenaufruf bis zur Erkennung von Bestand und Menü vergingen einmalig 3,32 Sekunden auf Deutsch und 3,75 Sekunden auf Englisch. Das sind Einzelmessungen in der x86-64-VM. Sie erlauben keine Aussage zur Geschwindigkeit auf dem WR3000.
 
 In der r4-Vorschau wurden Bestand, Bibliothek und Simulation in Chrome bei 1340 und 390 CSS-Pixeln Fensterbreite geprüft. Die Seite selbst blieb innerhalb des Fensters. Bei 390 Pixeln erfordern breite Tabellen horizontales Scrollen. Das ist eine Browserprüfung am Desktop, kein Test der Touch-Bedienung.
+
+## 1.1-r1 am 28.12.2026
+
+Ausgangspunkt ist `9cec405`. Das Labor verwendet OpenWrt 25.12.7 mit den für RC1 r4 dokumentierten Komponenten. Die Prüfung von `uci.rename` erfolgte anhand der WLAN-Ansicht im lokalen LuCI-Klon und der RPC-Implementierung in `rpcd-2026.10.04~d99f703e`. Für die Reihenfolge wurde die Schnittstelle `callOrder(config, sections)` im eingebundenen LuCI-Feed geprüft. Die RPC-Rechte kommen weiterhin aus LuCI. Die App hat keine zusätzlichen ACLs erhalten.
+
+- `tools/lab-test --offline` prüft unter anderem die Erzeugung und Ablehnung von Portlisten, Bereichssuche, temporäre und dauerhafte Abschnittskennungen, unabhängige Kopien, Sortierung bei dazwischenliegenden Zonen, Gruppenaustausch, Rechteverlust und das Rücklesen ignorierter RPC-Aufrufe.
+- `tools/lab-build` und `tools/lab-sign` erzeugten und prüften die beiden APKs mit 247 deutschen Texten. Zusammen belegen sie installiert 107.222 Byte. Die [ImageBuilder-Messung](wr3000.md) verwendet dasselbe Profil und dieselbe Referenz wie RC1 r4.
+- `tools/lab-test --management` verwendet eine eigene Wegwerf-VM auf dem festen Loopback-Port 18084. Chrome markierte HTTPS als Favorit und prüfte den Filter nach dem Neuladen. Eine anonyme TCP-Regel mit `80 443 8080-8090` und Protokollierung sowie eine benannte UDP-Regel wurden nach einer Abbruchprobe zusammengefasst. Die ursprüngliche Reihenfolge und der vorhandene Abschnittsname blieben erhalten. Nach dem Ziehen und Anwenden bestätigte Traffic Rules die umgekehrte Reihenfolge. Die Sammeldeaktivierung, der JSON-Export, das Duplizieren und der Import ergaben drei getrennte Gruppen mit sechs deaktivierten Regeln. `fw4 check` bestand.
+- Die Vorschau für 1.1 verwendet [Port 18093](http://127.0.0.1:18093/cgi-bin/luci/admin/network/firewall-manager). Für die automatische Gruppenabnahme und den Upgrade-Test ist weiterhin Port 18082 reserviert. Diese beiden Läufe nacheinander starten.
+
+Die vollständige Abnahme mit `tools/lab-test --groups` für r1 endete mit „VM-Abnahme bestanden“. Der Aufruf der Gruppenansicht bei 390 und 1340 CSS-Pixeln Fensterbreite führte in Chrome zu keinem horizontalen Überlauf der Seite.
+
+## 1.1-r2
+
+Am 28.12.2026 wurde beim Abgleich mit den neun Standardregeln ein Problem im Gruppenimport gefunden. Die erste Fassung konnte unter anderem die Optionen `icmp_type` und `limit` exportieren, lehnte diese beim Einlesen jedoch ab. Revision 2 akzeptiert die geprüften ICMP-Typen und Ratenbegrenzungen sowie IGMP und ESP. Der Test `tools/lab-test --management` verglich zunächst alle neun Standardregeln nach Export und Erstellung des Importentwurfs. Aktionen und Bedingungen blieben erhalten. Die Kopien erhielten eigene Kennungen und wurden deaktiviert.
+
+`tools/lab-test --upgrade` prüft jetzt die acht signierten APKs für 0.8-r2, 0.9-r1, 1.0_rc1-r4 und 1.1-r2 aus `.lab/packages/`. Der Durchlauf bestand mit 500 zusätzlichen Regeln und einer Gruppe. Die Prüfsummen von Firewall und Gruppen blieben erhalten. Chrome zeigte die Regeln in der erwarteten Reihenfolge an. Der einzelne Aufruf benötigte in der x86-64-VM 2,22 Sekunden auf Deutsch und 1,74 Sekunden auf Englisch.
+
+Die beiden SDK-Pakete belegen installiert insgesamt 108.018 Byte (105,49 KiB). Das [WR3000-V1-Vergleichsimage](wr3000.md) enthält mit der App 154 Pakete und benötigt 34.370 Byte mehr im SquashFS als die Referenz mit LuCI. Es wurde keine Hardware beschrieben.
+
+### Nachprüfung am 29.12.2026
+
+Der erweiterte Managementtest verglich zusätzlich die dauerhaft gespeicherten Kopien der neun OpenWrt-Standardregeln mit den Originalen. Nach dem Import über den Dateidialog, Vormerken, Anwenden und Neuladen gehörten alle neun Kopien in der richtigen Reihenfolge zur neuen Gruppe. Ihre Aktivierung stand auf `0`. Abgesehen von Namen, Aktivierung und internen UCI-Feldern stimmten die Regeloptionen überein. Die Originalabschnitte blieben unverändert. `fw4 check` bestand. Die aus der TCP-Regel abgeleitete Dienstvorlage enthielt die Liste `[80, 443, "8080-8090"]`.
+
+Die erneut gestartete Vorschau auf Port 18093 meldete die Installation von 1.1-r2. Der Bytevergleich der 15 über HTTP ausgelieferten Dateien mit dem Inhalt der signierten App-APK war erfolgreich. Das [JSON-Beispiel](architecture.md#gruppenverwaltung-in-11) wurde mit dem Importmodul für zwei Testzonen offline als Entwurf mit zwei deaktivierten Regeln und einer Gruppe geprüft.
+
+Die vollständige Regression mit `tools/lab-test --groups` für 1.1-r2 endete mit „VM-Abnahme bestanden“. A1 bis A18 einschließlich Neustart, Zugriffsbeschränkungen, Sitzungskonflikten und Sprachwechsel bestanden. Der INPUT-Test zählte ein NEW-Paket und sieben ESTABLISHED-Pakete. Nach Neustart und nach den Vorlagen- und Sitzungstests war die Firewall-Prüfsumme gleich. Anschließend bestanden auch die Prüfung der sechs Routingregeln mit firewall4, die OSPF-Simulation und der Abgleich der Reihenfolge in Traffic Rules. Vor und nach der Deinstallation beider Pakete blieb die Firewall-Prüfsumme identisch.
+
+Der lokale Freestyle-Job `tools/jenkins-local --snapshot` auf Basis von `9cec405` endete mit SUCCESS. Er führte `tools/ci-build` in einem frischen Arbeitsverzeichnis aus. Die deklarative Pipeline im Jenkinsfile war nicht Teil des Laufs. Alle Einträge aus `sources.sha256` und `SHA256SUMS` stimmten. Die APK-Signaturen wurden mit dem jeweiligen öffentlichen Laborschlüssel geprüft. Die entpackten Dateien beider Jenkins-APKs stimmten bytegenau mit den separat gebauten SDK-Paketen überein.
+
+Das lokale Testarchiv `.lab/releases/luci-app-firewall-manager-1.1-r2-lab.tar.gz` hat SHA-256 `44e6570ce919ced8d18b7c9904861a8be449ade32a32dd734b83ff76bd3dc94c`. Der Stand wurde nicht als GitHub-Release veröffentlicht.

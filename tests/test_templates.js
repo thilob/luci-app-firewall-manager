@@ -33,7 +33,7 @@ check(!/192\.0|secret|Private|ACCEPT|internal|external/.test(json), 'Metadata le
 check(api.parse(json).services[0].source_port === 68 && sample.directions[0] === 'forward', 'Ports');
 check(api.derive({ ...rule, dest: undefined }).directions[0] === 'input', 'Input');
 check(api.derive({ ...rule, src: undefined }).directions[0] === 'output', 'Output');
-for (const invalid of [{ proto: ['tcp', 'udp'] }, { dest_port: '1-2' }, { src_port: '!67' },
+for (const invalid of [{ proto: ['tcp', 'udp'] }, { dest_port: '2-1' }, { src_port: '!67' },
 	{ dest_port: '65536' }, { '.type': 'redirect' }, { family: 'bad' }])
 	check(api.derive({ ...rule, ...invalid }) === null, 'Unsupported rule');
 for (const invalid of ['null', '[]', '{}', 'x', json + ' '.repeat(65536),
@@ -94,3 +94,12 @@ for (const protocol of ['88', '89', '103', '112']) {
 	}
 }
 print('Vorlagen, Datenschutz, Versionen, Konflikte und Löschung OK');
+
+const ranges = api.derive({ ...rule, dest_port: ['80','443','8000-8100'] });
+check(api.parse(JSON.stringify(ranges)).services[0].destination_port.join() === '80,443,8000-8100', 'Multiport round trip');
+for (const value of ['0-10', '1-65536', '10-10', [], [1, '4-3'], Array(33).fill(1)]) {
+	let failed = false;
+	try { api.parse(JSON.stringify({ ...ranges, services: [{ ...ranges.services[0], destination_port: value }] })); }
+	catch (e) { failed = true; }
+	check(failed, 'Invalid port list');
+}

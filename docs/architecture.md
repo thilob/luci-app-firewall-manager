@@ -29,7 +29,7 @@ Die Statusspalte zeigt die Aktivierung laut Konfiguration und zusätzlich sichtb
 
 ## Lesende Vorschau in 0.3-r2
 
-`catalog.js` verwaltet die Auswahl im Browser anhand von Vorlagen- und Dienst-ID. Suchwörter werden gemeinsam ausgewertet. Reine Zahlen müssen einen Quellport, Zielport oder eine IP-Protokollnummer exakt treffen. Die Vorschau in `preview.js` verarbeitet den beim Seitenaufruf eingelesenen Bestand und die Auswahl in Klickreihenfolge. Änderungen an Entwurfsfeldern oder Auswahl verwerfen das Ergebnis. Der Suchfilter verändert die Auswahl nicht.
+`catalog.js` verwaltet die Auswahl im Browser anhand von Vorlagen- und Dienst-ID. Suchwörter werden gemeinsam ausgewertet. Reine Zahlen müssen einen Port einschließlich seiner Bereiche oder eine IP-Protokollnummer treffen. Die Vorschau in `preview.js` verarbeitet den beim Seitenaufruf eingelesenen Bestand und die Auswahl in Klickreihenfolge. Änderungen an Entwurfsfeldern oder Auswahl verwerfen das Ergebnis. Der Suchfilter verändert die Auswahl nicht.
 
 Die Vorschau akzeptiert einzelne Hostadressen bei expliziter IP-Familie. Bei IPv4 + IPv6 bleiben beide Adressfelder leer. Die Position zählt alle UCI-Regeln. Seit 0.8 nutzt der Entwurf dieselbe [Regelanalyse](#regelanalyse-in-08) wie der Bestand.
 
@@ -172,7 +172,7 @@ Grafik und Bildunterschrift verwenden ein gemeinsames Datenmodell für Richtung,
 
 ## Eigene Vorlagen in 0.7
 
-`firewallmanager/templates.js` verwaltet eigene Dienstdefinitionen. Beim Ableiten aus einer Regel übernimmt der Manager nur IP-Familie, Richtung, Protokoll und einzelne Ports. Aus dem Protokoll und gegebenenfalls dem Zielport bildet er Name und Kennung. Angaben zu Quell- und Zielzone dienen ausschließlich zur Richtungsbestimmung. Freitext aus der Regel, Aktionen und Adressen gelangen nicht in die Vorlage.
+`firewallmanager/templates.js` verwaltet eigene Dienstdefinitionen. Beim Ableiten aus einer Regel übernimmt der Manager nur IP-Familie, Richtung, Protokoll und Ports einschließlich Listen und Bereichen. Aus dem Protokoll und gegebenenfalls dem Zielport bildet er Name und Kennung. Angaben zu Quell- und Zielzone dienen ausschließlich zur Richtungsbestimmung. Freitext aus der Regel, Aktionen und Adressen gelangen nicht in die Vorlage.
 
 Die Prüfung im Browser schränkt das öffentliche Vorlagenformat für lokale Daten ein. Eine Datei enthält genau ein JSON-Objekt mit maximal 64 KiB und 1 bis 64 Diensten. Kennungen beginnen mit einem Kleinbuchstaben und enthalten bis zu 48 ASCII-Kleinbuchstaben, Ziffern oder Bindestriche. Die Präfixe `dhcp4-` und `dhcp6-` bleiben der DHCP-Rollenprüfung vorbehalten. Namen und Kategorien dürfen bis zu 100 Zeichen umfassen. Bei TCP und UDP liegen Zielport und optionaler Quellport zwischen 1 und 65535. Für die Protokollnummern `"88"`, `"89"`, `"103"` und `"112"` sind beide Portfelder unzulässig. Unbekannte Felder führen zur Ablehnung.
 
@@ -201,3 +201,46 @@ Für NEW prüft das Modell zuerst globale Filterregeln, dann globale Weiterleitu
 ESTABLISHED setzt einen bereits durch conntrack zugeordneten Datenstrom voraus. Im Standardablauf akzeptiert die Zustandsprüfung solche Pakete vor den UCI-Verkehrsregeln. Das Modell sagt nicht voraus, ob eine neue Verbindung diesen Zustand erreichen kann. Eine aktive UCI-Einbindung, eine möglicherweise relevante Adressübersetzung, unklare Zonen oder der explizite Hinweis auf eigene Ketten verhindern eine eindeutige Aussage für beide Zustände.
 
 Die Anwendung ermittelt weder die tatsächliche Route noch dynamische Regeln, automatisch eingebundene nftables-Dateien, TCP-Flags, den aktuellen Stand von Ratenbegrenzungen oder die laufende Verbindungstabelle. Die Zonenwahl setzt den gerouteten Pfad voraus. Lokaler Verkehr über Loopback oder zwischen Geräten auf derselben Layer-2-Strecke ist ausgeklammert. Die Labormessung ist ein eigener Test auf dem Entwicklungsrechner. Sie gehört nicht zum installierten Paket.
+
+## Gruppenverwaltung in 1.1
+
+`management.js` erzeugt unveränderliche Entwürfe für die vorhandene Prüfkette aus `editor.js`, `staging.js` und `session.js`. Die Gruppenansicht erzeugt die Liste der auswählbaren Regeln erst beim Aufklappen. Für neue Gruppen nimmt sie nur ungebundene Regeln mit auswertbarem Aktivierungszustand und ACCEPT, DROP oder REJECT an. Eine benannte Regel lässt sich anhand ihrer vorhandenen UCI-Kennung referenzieren. Für anonyme Regeln verwendet der Manager `uci.rename` wie die WLAN-Ansicht im LuCI-Feed. Die Zuordnung wird erst nach den Umbenennungen vorgemerkt. Ein Abbruch im RPC-Ablauf kann bereits vorgemerkte Umbenennungen hinterlassen. Die Anzeige des gelesenen Zustands und die Prüfung aller LuCI-Änderungen bleiben deshalb erforderlich.
+
+Die Sortierung ersetzt in der vollständigen Abschnittsliste nur die Positionen vom Typ `rule`. `uci.callOrder` erhält alle Abschnittskennungen. Vorab wird die vollständige Auswahl auf fehlende und doppelte Einträge geprüft. Nachher muss das Rücklesen genau die angeforderte Folge liefern. Rechte für `uci.rename` und `uci.order` werden separat geprüft, die ACL-Datei bleibt unverändert. Sammelaktionen schreiben nur `target` oder `enabled`.
+
+Ein Gruppenexport enthält `format` mit Wert `firewall-manager-group-1`, `name` und `rules` in aktueller UCI-Reihenfolge. Interne Punktfelder werden ausgelassen. Der Import akzeptiert nur `name`, `src`, `dest`, `family`, `proto`, `target`, `enabled`, `src_ip`, `dest_ip`, `src_port`, `dest_port`, `log`, `limit` und `icmp_type`. Auch ein eigener Export kann zusätzliche Optionen enthalten und deshalb beim Import abgelehnt werden. Das verhindert, dass Bedingungen beim Übertragen unbemerkt wegfallen. Die Datei enthält keine verbindlichen Abschnittskennungen. Import und Duplizieren erzeugen neue IDs und setzen `enabled` auf `0`. Bei Namenskonflikten folgen numerische Suffixe. Lokale Kopien behalten auch unbekannte Optionen.
+
+In **Dienstvorlagen** stehen für TCP und UDP Quell- und Zielports als Ganzzahl, Bereich in der Form `"8000-8100"` oder Liste mit bis zu 32 Einträgen zur Verfügung. Die Grenzen müssen zwischen 1 und 65535 liegen und aufsteigen. JSON-Schema und Kataloggenerator prüfen öffentliche Vorlagen gemeinsam. `protocols.js` prüft die gleiche Semantik für eigene Vorlagen. Der Entwurf verwendet die durch Leerzeichen getrennte UCI-Darstellung. Die Suche prüft die Zugehörigkeit eines Ports zu den geschlossenen Intervallen.
+
+**Gruppendateien** verwenden dagegen die UCI-Feldnamen und deren Schreibweise. Der folgende Auszug ist eine vollständige Gruppendatei für eine Testumgebung mit den Zonen `lan` und `wan`. Die erste Regel enthält drei Zielportangaben in einem UCI-Wert.
+
+```json
+{
+  "format": "firewall-manager-group-1",
+  "name": "Labortest",
+  "rules": [
+    {
+      "name": "Lab-Web",
+      "src": "lan",
+      "dest": "wan",
+      "proto": "tcp",
+      "dest_port": "80 443 8080-8090",
+      "target": "DROP"
+    },
+    {
+      "name": "Lab-Ping",
+      "family": "ipv4",
+      "src": "lan",
+      "dest": "wan",
+      "proto": "icmp",
+      "icmp_type": "echo-request",
+      "limit": "10/sec",
+      "target": "REJECT"
+    }
+  ]
+}
+```
+
+Der Import akzeptiert numerische ICMP-Typen und Kombinationen wie `130/0` mit Werten von 0 bis 255 sowie die Namen aus den OpenWrt-Standardregeln. Für `limit` gelten positive ganzzahlige Raten mit `/sec`, `/min`, `/hour` oder `/day`. Die Vorschau zeigt beide Kopien mit `enabled` auf `0`.
+
+Favoriten liegen unter `firewall-manager.favorites.1` im lokalen Speicher der Browser-Origin. Gespeichert werden ausschließlich Kombinationen aus Vorlagen- und Dienstkennung. Nutzer desselben Browserprofils mit derselben Origin teilen die Favoriten. Bei gesperrtem Speicher bleiben Änderungen bis zum Neuladen nutzbar.

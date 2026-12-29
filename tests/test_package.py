@@ -52,7 +52,7 @@ class PackageTests(unittest.TestCase):
         modules = VIEW.parent.parent / "firewallmanager"
         session = (modules / "session.js").read_text()
         self.assertEqual(set(re.findall(r"\buci\.(\w+)", session)),
-                         {"callLoad", "changes", "callAdd", "callSet", "callDelete"})
+                         {"callLoad", "changes", "callAdd", "callOrder", "callSet", "callDelete"})
         for path in modules.glob("*.js"):
             self.assertNotRegex(path.read_text(), r"innerHTML|\.(?:callApply|apply|revert|commit|exec)\(")
         module = (VIEW.parent.parent / "firewallmanager/catalog.js").read_text()

@@ -13,19 +13,21 @@ def check(value, label):
 
 class Manager:
     def __init__(self, browser, marker):
+        check(BASE in ("http://127.0.0.1:18082/cgi-bin/luci/admin/network/",
+                       "http://127.0.0.1:18084/cgi-bin/luci/admin/network/"), "Unexpected lab endpoint")
         self.b = browser
         self.marker = marker
         self.load()
 
     def js(self, body):
         result = self.b.call("Runtime.evaluate", expression="""(async () => {
-            if (location.origin !== "http://127.0.0.1:18082" ||
+            if (location.origin !== %s ||
                 (await (await fetch('/fm-lab-token', {cache:'no-store'})).text()).trim() !== %s)
                 throw new Error('Wrong VM');
             const uci = await L.require('uci');
             const read = () => L.require('firewallmanager.session').then(s => s.read());
             %s
-        })()""" % (json.dumps(self.marker), body), returnByValue=True, awaitPromise=True)
+        })()""" % (json.dumps(BASE.split("/cgi-bin/")[0]), json.dumps(self.marker), body), returnByValue=True, awaitPromise=True)
         if "exceptionDetails" in result:
             raise RuntimeError(result["exceptionDetails"]["exception"]["description"])
         return result["result"].get("value")

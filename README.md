@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Der Freigabekandidat 1.0 RC1 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Der Entwicklungsstand 1.1 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -49,7 +49,7 @@ Die Vorschau zeigt je Dienst die Quelle, die Firewallentscheidung und das Ziel. 
 
 ## Eigene Vorlagen in 0.7
 
-1. **Eigene Vorlagen** öffnen. Eine vorhandene Regel für TCP oder UDP mit einzelnem Zielport oder eine portlose Regel für OSPF, EIGRP, PIM oder VRRP auswählen und **Aus Regel ableiten** anklicken. Alternativ mit dem Beispiel beginnen oder eine JSON-Datei bis 64 KiB importieren.
+1. **Eigene Vorlagen** öffnen. Eine vorhandene Regel für TCP oder UDP mit Zielport, Portbereich oder Portliste oder eine portlose Regel für OSPF, EIGRP, PIM oder VRRP auswählen und **Aus Regel ableiten** anklicken. Alternativ mit dem Beispiel beginnen oder eine JSON-Datei bis 64 KiB importieren.
 2. Im JSON-Editor Kennung, Namen, Richtung und Dienste prüfen. Das Ableiten entfernt Adressen, Zonennamen, Regelnamen, Kommentare und Aktionen. Vor **JSON exportieren** selbst eingegebene Freitexte auf vertrauliche Angaben prüfen.
 3. **Änderungen prüfen** und die Vorlage bestätigen. Der Import allein speichert nichts. Nach dem Vormerken steht die Vorlage in der Dienstbibliothek zur Verfügung. Zum dauerhaften Speichern die LuCI-Änderungen prüfen und anwenden.
 4. Zum Aktualisieren **Vorlage bearbeiten** wählen, die Kennung beibehalten und die Version erhöhen. Beim Löschen oder Ändern bleiben vorhandene Regeln in **Traffic Rules** erhalten.
@@ -64,6 +64,22 @@ Die [Formatgrenzen und die Speicherung](docs/architecture.md#eigene-vorlagen-in-
 4. Unter **Regelgruppen** Mitglieder auswählen. Aktivieren, Deaktivieren und **Aktion ändern** betreffen die Auswahl. Herauslösen und Auflösen lassen Firewallregeln bestehen. Das gesonderte Löschen entfernt die bestätigten Regeln.
 
 Bei veraltetem Bestand neu laden und die Vorschau wiederholen. Nach Teilfehlern die tatsächlichen Vormerkungen überprüfen. Ohne vollständige Berechtigung bleibt die Ansicht lesend.
+
+## Neue Funktionen in 1.1
+
+**Bestehende Regeln gruppieren.** Unter **Regelgruppen → Regeln auswählen, gruppieren und sortieren** mindestens zwei ungebundene Regeln markieren, einen Gruppennamen eingeben und **Auswahl gruppieren** öffnen. Bei anonymen Abschnitten zeigt die Vorschau die neuen dauerhaften Kennungen. Bereits benannte Regeln behalten ihre Kennung. Anzeigenamen, Optionen und Reihenfolge bleiben erhalten. Nach dem Auflösen bleiben die vergebenen Abschnittskennungen bestehen.
+
+**Mehrfachauswahl.** Nach Regelname, Zone oder Protokoll filtern und **Sichtbare auswählen** nutzen. Beim Filtern bleiben auch vorher markierte Regeln ausgewählt. Den Zähler beachten. Aktivieren, Deaktivieren und Ändern der Aktion betreffen die gesamte Auswahl, auch über Gruppengrenzen hinweg.
+
+**Reihenfolge.** Den Filter leeren, eine Zeile ziehen oder mit den Pfeiltasten versetzen und **Reihenfolge prüfen** wählen. Nur diese Aktion übernimmt die neue Reihenfolge. Die Sortierung kann die wirksame Firewallentscheidung ändern. Vor dem Anwenden die Reihenfolge prüfen und danach mit Traffic Rules abgleichen.
+
+**Kopien.** Eine Einzelregel markieren und **Auswahl duplizieren** wählen. Für mehrere Regeln den Namen der neuen Gruppe eingeben. Eine komplette Gruppe lässt sich im aufgeklappten Gruppenbereich duplizieren. Alle Kopien werden mit neuen Kennungen deaktiviert angehängt. Unbekannte Optionen bleiben bei lokalen Kopien erhalten.
+
+**Gruppenaustausch.** Über **Gruppe exportieren** eine JSON-Datei speichern. Sie enthält auch Namen, Adressen und zusätzliche Regeloptionen und sollte vertraulich bleiben. Unter **Gruppe importieren** die Datei wählen, Vorschau prüfen und vormerken. Der Import unterstützt bis zu 128 Regeln und 64 KiB. Zielzonen müssen vorhanden sein. Nicht unterstützte Optionen stoppen den Import vollständig. Importierte Regeln bleiben bis zur gesonderten Aktivierung deaktiviert. Details zum [Austauschformat](docs/architecture.md#gruppenverwaltung-in-11).
+
+**Favoriten.** In der Dienstbibliothek mit dem Stern einen Dienst markieren. **Nur Favoriten** mit der Textsuche kombinieren. Die Sterne werden für die aktuelle Routeradresse im Browser gespeichert. Sie ändern die Routerkonfiguration nicht.
+
+**Portlisten.** Im JSON-Editor eigener Vorlagen beispielsweise `"destination_port": [80, 443, "8000-8100"]` eintragen. Das erzeugt eine einzelne TCP- oder UDP-Regel. Eine Suche nach `8080` findet auch diesen Bereich. Einzelne Bereiche wie `"1000-1100"` sind ebenfalls zulässig. Für Quellports gilt dasselbe Format.
 
 ## Beispiel
 

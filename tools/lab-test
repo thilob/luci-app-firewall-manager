@@ -3,8 +3,8 @@ set -euo pipefail
 source "$(dirname "$0")/lab-env"
 cd "$ROOT"
 case "${1:-}" in
-    ""|--offline|--groups|--upgrade|--preview) ;;
-    *) echo "Aufruf: tools/lab-test [--offline|--groups|--upgrade|--preview]" >&2; exit 2 ;;
+    ""|--offline|--groups|--management|--upgrade|--preview) ;;
+    *) echo "Aufruf: tools/lab-test [--offline|--groups|--management|--upgrade|--preview]" >&2; exit 2 ;;
 esac
 if (( $# > 1 )); then exit 2; fi
 mkdir -p "$LAB"
@@ -16,6 +16,7 @@ python3 tests/test_release.py -v
 python3 tests/test_size.py -v
 /usr/lib/webkit2gtk-4.1/jsc tests/test_view.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_groups.js
+/usr/lib/webkit2gtk-4.1/jsc tests/test_management.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_staging.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_session.js
 /usr/lib/webkit2gtk-4.1/jsc tests/test_templates.js
@@ -35,7 +36,7 @@ if [[ ${1:-} == --upgrade ]]; then
     trap 'rm -f "$stage.img" "$stage"/*.apk "$stage/test.pem.pub" "$stage/fixture" "$stage/metadata" "$stage/disk.img"; rmdir "$stage"' EXIT
     cp "$LAB/packages/test.pem.pub" "$stage/"
     for name in luci-app-firewall-manager luci-i18n-firewall-manager-de; do
-        for v in 0.8-r2 0.9-r1 "$version-r$release"; do
+        for v in 0.8-r2 0.9-r1 1.0_rc1-r4 "$version-r$release"; do
             cp "$LAB/packages/$name-$v.apk" "$stage/"
         done
     done

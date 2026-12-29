@@ -72,9 +72,9 @@ function plan(sections, items, form) {
 			throw new Error(_('Invalid service protocol or port combination.'));
 		const options = { name, ...common, proto: service.protocol };
 		if (service.destination_port != null)
-			options.dest_port = String(service.destination_port);
+			options.dest_port = protocols.formatPorts(service.destination_port);
 		if (service.source_port != null)
-			options.src_port = String(service.source_port);
+			options.src_port = protocols.formatPorts(service.source_port);
 
 		result.push({ options, position: rules.length + result.length + 1 });
 	}

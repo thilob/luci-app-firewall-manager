@@ -147,3 +147,9 @@ for (const item of items) {
 		(r.src_port ?? '') === String(service.source_port ?? ''), 'Unexpected UCI options ' + item.key);
 }
 print('Alle öffentlichen Dienste und gemischte Routinggruppe OK');
+
+const multi = { ...items[0], service: { ...items[0].service, protocol: 'tcp',
+	source_port: '1000-1100', destination_port: [80,443,'8080-8090'] } };
+const ports = plan(sections, [multi], form).rules[0].options;
+assert(ports.src_port === '1000-1100' && ports.dest_port === '80 443 8080-8090', 'UCI multiport');
+assert(library.matches(multi, '8088') && !library.matches(multi, '8091'), 'Range search');

@@ -17,6 +17,21 @@ CATALOG = {p.stem: json.loads(p.read_text(encoding="utf-8"))
 
 
 class CatalogTests(unittest.TestCase):
+    def test_port_ranges(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "public.txt").write_text("web\n")
+            template = json.loads(json.dumps(CATALOG["web"]))
+            for port, valid in (([80, "8080-8090"], True), ("1-65535", True), ("1-65536", False),
+                                ("90-80", False), ([80] * 33, False), ([], False)):
+                template["services"][0]["destination_port"] = port
+                (root / "web.json").write_text(json.dumps(template))
+                if valid:
+                    self.assertEqual(catalog(root), [template])
+                else:
+                    with self.assertRaises((ValueError, ValidationError)):
+                        catalog(root)
+
     def test_schema(self):
         Draft202012Validator.check_schema(SCHEMA)
         self.assertTrue(CATALOG)

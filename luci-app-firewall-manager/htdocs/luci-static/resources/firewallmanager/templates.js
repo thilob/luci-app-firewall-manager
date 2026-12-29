@@ -10,7 +10,6 @@ const families = [ 'ipv4', 'ipv6', 'any' ];
 const idOK = id => typeof id === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(id);
 const textOK = value => typeof value === 'string' && value.trim().length > 0 &&
 	Array.from(value).length <= 100 && !/[\x00-\x1f\x7f]/.test(value);
-const portOK = value => Number.isInteger(value) && value >= 1 && value <= 65535;
 const fields = (obj, allowed) => obj && typeof obj === 'object' && !Array.isArray(obj) &&
 	Object.keys(obj).every(key => allowed.includes(key));
 const sid = id => 'fm_t_' + id.replace(/-/g, '_');
@@ -50,20 +49,22 @@ function parse(text) {
 function derive(rule) {
 	const proto = protocols.canonical(rule.proto);
 	const family = rule.family || 'any';
-	const singlePort = value => /^[1-9][0-9]{0,4}$/.test(String(value)) && portOK(Number(value));
 	const direct = protocols.portless(proto);
 	if (rule['.type'] !== 'rule' || !protocols.supported(proto) || !families.includes(family))
 		return null;
+	const dest = protocols.parsePorts(rule.dest_port);
+	const src = protocols.parsePorts(rule.src_port);
 	if (direct ? (rule.src_port != null || rule.dest_port != null) :
-	    (!singlePort(rule.dest_port) || (rule.src_port != null && !singlePort(rule.src_port))))
+	    (dest == null || (rule.src_port != null && src == null)))
 		return null;
-	const id = direct ? 'ip-' + proto : proto + '-' + rule.dest_port;
-	const name = direct ? protocols.label(proto) : proto.toUpperCase() + ' ' + rule.dest_port;
+	const ports = direct ? '' : protocols.formatPorts(dest);
+	const id = direct ? 'ip-' + proto : (proto + '-' + ports.replace(/ /g, '-')).slice(0, 48);
+	const name = direct ? protocols.label(proto) : (proto.toUpperCase() + ' ' + ports).slice(0, 100);
 	const service = { id, name, protocol: proto };
 	if (!direct)
-		service.destination_port = Number(rule.dest_port);
-	if (rule.src_port != null)
-		service.source_port = Number(rule.src_port);
+		service.destination_port = dest;
+	if (src != null)
+		service.source_port = src;
 	return { id, name, version: 1, category: _('Custom'), family,
 		directions: [ rule.src ? (rule.dest ? 'forward' : 'input') : 'output' ], services: [ service ] };
 }
@@ -205,7 +206,7 @@ return baseclass.extend({
 				if (select.value !== '')
 					edit(derive(rules[Number(select.value)]));
 			}) ]),
-			E('small', {}, [ _('Use individual TCP or UDP ports, or IP protocols 88, 89, 103 and 112 without ports. Addresses, zones, rule names and actions are omitted. Check free text before export.') ]),
+			E('small', {}, [ _('For TCP and UDP use a port, a range or a list such as [80, 443, "8000-8100"]. IP protocols have no ports. Check free text before export.') ]),
 			heading, E('label', { for: 'fm-json' }, [ _('Template JSON') ]), input, message,
 			button(_('Check template'), 'check', () => {
 				const data = parse(input.value);

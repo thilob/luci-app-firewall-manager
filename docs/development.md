@@ -106,3 +106,17 @@ Pro Durchlauf Datum, Git-Stände, Firmware, Testfall, Soll, Ist und Ergebnis fes
 ## Dienstbibliothek prüfen
 
 Neue Vorlagen in `templates/public.txt` aufnehmen und die [Dienstübersicht](services.md) ergänzen. Mit `tools/lab-test --offline` Schema, Suche, Übersetzung in UCI und Simulation prüfen. Bei TCP und UDP muss ein Zielport vorhanden sein. Für OSPF müssen Vorlagen mit Portangaben scheitern. Die Suche nach `ip 89` muss OSPFv2 und OSPFv3 finden. Der Gruppentest in `tools/lab-test --groups` prüft zusätzlich gemischte Regeln mit und ohne Ports in LuCI und firewall4.
+
+## Gruppenverwaltung in 1.1 prüfen
+
+Nach `tools/lab-build` und `tools/lab-sign` im Projektverzeichnis ausführen.
+
+```bash
+tools/lab-test --management
+tools/lab-test --groups
+tools/lab-test --upgrade
+```
+
+Der erste Lauf prüft die neuen Funktionen auf Port 18084. Der zweite deckt die bestehenden Anwendungsfälle A1 bis A18 einschließlich Neustart und Deinstallation ab. Der dritte benötigt zusätzlich signierte Altversionen und testet die Migration bis zur aktuellen Revision. Die letzten beiden verwenden denselben Port 18082. Einzelheiten und Voraussetzungen stehen im [Laborbericht](labor.md#11-r2).
+
+Die [Beispieldatei für den Gruppenimport](architecture.md#gruppenverwaltung-in-11) verwendet UCI-Feldnamen. Für den Vergleich mit einer eigenen Dienstvorlage `dest_port` in der Gruppendatei und `destination_port` in der Vorlage beachten. Beim Abbrechen der Importvorschau dürfen keine neuen Vormerkungen entstehen.

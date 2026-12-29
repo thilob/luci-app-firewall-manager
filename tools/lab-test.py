@@ -63,6 +63,8 @@ preview = sys.argv[1:] == ["--preview"]
 mode = "--upgrade" if upgrade else "--preview" if preview else "--test"
 preview_port = int(os.environ["FM_PREVIEW_PORT"]) if preview else None
 logfile = f"preview-{preview_port}-serial.log" if preview else "test-serial.log"
+if sys.argv[1:] == ["--management"]:
+    mode, logfile = "--management", "management-serial.log"
 vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
 try:
     with (lab / logfile).open("w") as log:
@@ -79,6 +81,14 @@ try:
         menu = "/usr/share/luci/menu.d/luci-app-firewall-manager.json"
         run(f"test ! -e {menu} && test -f /usr/share/luci/menu.d/luci-app-firewall.json")
         baseline = state("Vorher")
+        if mode == "--management":
+            import lab_browser
+            lab_browser.BASE = lab_browser.BASE.replace(":18082/", ":18084/")
+            import lab_management
+            run("apk --no-network add /mnt/*.apk")
+            verify("Installation")
+            lab_management.verify(run)
+            sys.exit(0)
         if upgrade:
             import lab_upgrade
             lab_upgrade.verify(run, os.environ["FM_UPGRADE_VERSION"])

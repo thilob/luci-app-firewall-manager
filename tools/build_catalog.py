@@ -23,6 +23,14 @@ def catalog(directory=ROOT / "templates"):
             raise ValueError(f"Ungültige Vorlagendatei {key}")
         entry = json.loads(path.read_text(encoding="utf-8"))
         VALIDATOR.validate(entry)
+        for service in entry["services"]:
+            for field in ("source_port", "destination_port"):
+                value = service.get(field, [])
+                for port in value if isinstance(value, list) else [value]:
+                    if isinstance(port, str):
+                        low, high = map(int, port.split("-"))
+                        if not low < high <= 65535:
+                            raise ValueError(f"Ungültiger Portbereich in {key}")
         ids = [item["id"] for item in entry["services"]]
         if entry["id"] != key or len(ids) != len(set(ids)):
             raise ValueError(f"ID-Konflikt in {key}")
