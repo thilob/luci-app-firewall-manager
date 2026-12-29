@@ -15,6 +15,7 @@ Die [VM-Abnahmen bis 1.0 RC1](labor.md) auf OpenWrt 25.12.7 x86-64 sind bestande
 | 0.9 | Simulation | 39 Offline-Fälle, A7 und Vergleich von NEW und ESTABLISHED mit INPUT-Zählern der VM |
 | 1.0 | Freigabekandidat RC1 r4 | A1 bis A18, 74 Dienste in 31 Vorlagen, 222 deutsche Texte, Apache-2.0, Kompatibilitätsmatrix, lokaler Jenkins-Build und WR3000-Imagevergleich bestanden |
 | 1.1 | Entwicklungsstand r2 | Gruppierung, Duplizieren, Sammelaktionen, Sortieren, Favoriten, Portlisten und Gruppenaustausch. [Laborprotokoll](labor.md#11-r2) |
+| 1.2 | Netzwerkobjekte | Hosts, Netze, Bereiche und Adressgruppen mit Änderungsprüfung, Verknüpfungen und JSON-Austausch |
 
 Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle und zentrale Katalogverteilung.
 
@@ -22,4 +23,4 @@ Später denkbar sind eine Live-Auswertung, weitere IP-Protokolle und zentrale Ka
 
 Upgrade, 500 zusätzliche Regeln und Code-Review sind im [Laborbericht](labor.md) und in der [Freigabeprüfung](release.md) dokumentiert. Offen bleiben die persönliche Sichtprüfung und der isolierte Hardwaretest.
 
-Für 1.2 sind wiederverwendbare Netzwerkobjekte mit einer Vorschau der betroffenen Regeln vorgesehen.
+Version 1.2 führt wiederverwendbare Netzwerkobjekte ein. Die [Architektur](architecture.md#netzwerkobjekte-in-12) beschreibt die Aktualisierung verknüpfter Regeln und den Umgang mit Änderungen in Traffic Rules.

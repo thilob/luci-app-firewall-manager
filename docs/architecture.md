@@ -244,3 +244,35 @@ In **Dienstvorlagen** stehen für TCP und UDP Quell- und Zielports als Ganzzahl,
 Der Import akzeptiert numerische ICMP-Typen und Kombinationen wie `130/0` mit Werten von 0 bis 255 sowie die Namen aus den OpenWrt-Standardregeln. Für `limit` gelten positive ganzzahlige Raten mit `/sec`, `/min`, `/hour` oder `/day`. Die Vorschau zeigt beide Kopien mit `enabled` auf `0`.
 
 Favoriten liegen unter `firewall-manager.favorites.1` im lokalen Speicher der Browser-Origin. Gespeichert werden ausschließlich Kombinationen aus Vorlagen- und Dienstkennung. Nutzer desselben Browserprofils mit derselben Origin teilen die Favoriten. Bei gesperrtem Speicher bleiben Änderungen bis zum Neuladen nutzbar.
+
+## Netzwerkobjekte in 1.2
+
+### Abbildung auf OpenWrt
+
+Im Referenzklon verarbeitet firewall4 für Filterregeln `src_ip` und `dest_ip` als Listen von Netzen. Der LuCI-Feed stellt beide über `fwtool.addIPOption` in der Standardansicht bereit. Das separate `ipset`-Feld ist dort eine erweiterte Einstellung. Native IP-Sets sind für große oder dynamische Mengen interessant. Sie benötigen zusätzliche Abschnitte mit Familie und Zuordnung der Suchrichtung. Für die begrenzten statischen Objekte in 1.2 werden die Adressen direkt in die Regel geschrieben. Auf diese Weise können die vorhandene Regelanalyse und Paketsimulation die Adressen auswerten. Auch nach Entfernen der Erweiterung bleibt die eingetragene Firewallregel eigenständig wirksam. Der Preis ist die wiederholte Speicherung der Adressen bei mehreren Regeln.
+
+### Format und Grenzen
+
+Die geschützte UCI-Konfiguration `firewall_manager` enthält benannte Abschnitte vom Typ `address_object` mit einer stabilen Kennung `fm_o_` und 32 zufälligen Hexziffern. Die Option `data` enthält den gleichen JSON-Inhalt wie der Einzelobjektexport. Die Datei enthält weder Regelkennungen noch Verknüpfungen.
+
+```json
+{
+  "format": "firewall-manager-addresses-1",
+  "name": "Arbeitsplätze",
+  "addresses": [
+    "192.0.2.10",
+    "192.0.2.64/28",
+    "192.0.2.100-192.0.2.150"
+  ]
+}
+```
+
+Der Browser prüft den Dateiumfang von maximal 16 KiB, den eindeutigen Namen mit höchstens 80 Zeichen und 1 bis 128 Einträge derselben Familie. Ein Netz muss an der Präfixgrenze beginnen. Bei einem Bereich gehören beide Grenzen dazu. Die Zerlegung beginnt beim vollständigen Adressraum und verwirft disjunkte Teilnetze. Vollständig enthaltene Teilnetze werden übernommen, die übrigen an der nächsten Bitgrenze geteilt. Das funktioniert auch bei IPv6 ohne Umrechnung in eine ungenaue Fließkommazahl. Mehr als 128 resultierende Präfixe, Überschneidungen, Negationen und gemischte Familien führen zur Ablehnung.
+
+### Verknüpfungen und Konflikte
+
+Beim Erstellen über die Dienstbibliothek entstehen zuerst reguläre Firewallregeln und gegebenenfalls eine Gruppe. Anschließend wird pro gebundener Regelseite eine eigene `address_link`-Sektion mit `rule`, `side` und `object` vorgemerkt. Nur eine ausdrücklich gewählte Verknüpfung zählt. Gleichlautende Adressen in anderen Regeln werden nicht automatisch zugeordnet.
+
+Vor einer Aktualisierung prüft der Manager die gespeicherte Regelkennung, die IP-Familie und die Adressliste der verknüpften Seite. Auch eine geänderte Listenreihenfolge führt zur Prüfung durch den Nutzer. Fehlende Regeln oder doppelte Verknüpfungen sperren die Aktualisierung. Andere Optionen wie Zielaktion oder Protokoll bleiben unangetastet. Änderungen an beiden Seiten derselben Regel werden in einem einzigen UCI-Schritt zusammengefasst. Eine reine Namensänderung betrifft nur das Objekt.
+
+Der Entwurf enthält die betroffenen Regeln mit Position und bestehenden Optionen sowie die neuen Adressen. Die gemeinsame Vormerklogik prüft den Zustand erneut und liest nach der Operation zurück. Bei einem Teilfehler die offenen Änderungen in LuCI prüfen. Eine Aktualisierung über mehrere UCI-Aufrufe ist nicht atomar. Das Lösen einer Referenz entfernt ausschließlich die Metadaten. Beim Löschen von Gruppenmitgliedern im Manager werden auch ihre Objektverknüpfungen entfernt. Extern entfernte Regeln hinterlassen einen Hinweis am Objekt, bis der Nutzer die Verknüpfung löst.

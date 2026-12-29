@@ -2,12 +2,15 @@
 'require baseclass';
 'require firewallmanager.protocols as protocols';
 'require ui';
+'require firewallmanager.objects as objects';
 'require firewallmanager.management as management';
 'require firewallmanager.groups as groups';
 'require firewallmanager.session as session';
 'require firewallmanager.staging as staging';
 
 const actions = {
+	saveObject: _('Save network object'), deleteObject: _('Delete network object'),
+	unlinkObject: _('Detach object and keep addresses'),
 	groupExisting: _('Group selected rules'), duplicate: _('Duplicate selection'),
 	duplicateGroup: _('Duplicate group'), importGroup: _('Import group'), order: _('Review order'),
 	batchEnable: _('Enable selection'), batchDisable: _('Disable selection'), batchTarget: _('Change selected actions'),
@@ -98,7 +101,7 @@ function review(state, draft) {
 	if (!draft.operations.length)
 		nodes.push(E('p', {}, [ _('No changes required.') ]));
 	const cancel = button(_('Cancel'), 'cancel', () => ui.hideModal());
-	const save = button([ 'delete', 'removeTemplate' ].includes(draft.action) ? _('Confirm deletion and stage') : _('Confirm and stage'),
+	const save = button([ 'delete', 'removeTemplate', 'deleteObject' ].includes(draft.action) ? _('Confirm deletion and stage') : _('Confirm and stage'),
 		'stage', async () => {
 			if (locked)
 				return;
@@ -110,7 +113,7 @@ function review(state, draft) {
 			catch (error) {
 				resultDialog({ status: 'unknown' });
 			}
-		}, [ 'delete', 'removeTemplate' ].includes(draft.action) ? 'cbi-button-negative' : 'cbi-button-positive');
+		}, [ 'delete', 'removeTemplate', 'deleteObject' ].includes(draft.action) ? 'cbi-button-negative' : 'cbi-button-positive');
 	save.disabled = !draft.operations.length;
 	nodes.push(E('div', { 'class': 'button-row' }, [ cancel, ' ', save ]));
 	ui.showModal(actions[draft.action], nodes);
@@ -343,7 +346,7 @@ return baseclass.extend({
 			return E('p', { role: 'alert' }, [ _('Enter a group name before reviewing these rules.') ]);
 		return button(_('Review changes'), 'create', () => {
 			try {
-				review(state, groups.create(state, plan, name));
+				review(state, objects.bind(state, groups.create(state, plan, name), plan.bindings));
 			}
 			catch (error) {
 				ui.addNotification(null, E('p', {}, [ _('Check the group name and reload the inventory.') ]));

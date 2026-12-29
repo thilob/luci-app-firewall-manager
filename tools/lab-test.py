@@ -63,7 +63,7 @@ preview = sys.argv[1:] == ["--preview"]
 mode = "--upgrade" if upgrade else "--preview" if preview else "--test"
 preview_port = int(os.environ["FM_PREVIEW_PORT"]) if preview else None
 logfile = f"preview-{preview_port}-serial.log" if preview else "test-serial.log"
-if sys.argv[1:] == ["--management"]:
+if sys.argv[1:] in (["--management"], ["--objects"]):
     mode, logfile = "--management", "management-serial.log"
 vm = pexpect.spawn("tools/lab-vm " + mode, encoding="utf-8", codec_errors="replace", timeout=120)
 try:
@@ -84,10 +84,13 @@ try:
         if mode == "--management":
             import lab_browser
             lab_browser.BASE = lab_browser.BASE.replace(":18082/", ":18084/")
-            import lab_management
+            if sys.argv[1:] == ["--objects"]:
+                import lab_objects as scenario
+            else:
+                import lab_management as scenario
             run("apk --no-network add /mnt/*.apk")
             verify("Installation")
-            lab_management.verify(run)
+            scenario.verify(run)
             sys.exit(0)
         if upgrade:
             import lab_upgrade

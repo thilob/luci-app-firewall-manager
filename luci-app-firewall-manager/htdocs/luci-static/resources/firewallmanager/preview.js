@@ -2,6 +2,7 @@
 'require baseclass';
 'require firewallmanager.protocols as protocols';
 'require validation';
+'require firewallmanager.objects as objects';
 'require firewallmanager.conflicts as conflicts';
 'require firewallmanager.editor as editor';
 'require firewallmanager.packetpath as packetpath';
@@ -15,7 +16,8 @@ function zones(sections) {
 		names.indexOf(name) === names.lastIndexOf(name));
 }
 
-function plan(sections, items, form) {
+function plan(sections, items, form, availableObjects = []) {
+	const bindings = {};
 	const { direction, family, target, role } = form;
 	const available = zones(sections);
 	const rules = sections.filter(s => s['.type'] === 'rule');
@@ -43,7 +45,15 @@ function plan(sections, items, form) {
 		}
 		const key = side + '_ip';
 		const ip = form[key].trim();
-		if (ip) {
+		const id = form[side + '_object'];
+		if (id) {
+			const object = availableObjects.find(o => o.id === id);
+			if (!object || object.family !== family || ip)
+				throw new Error(_('Choose the IP family of the network object and clear the manual address.'));
+			common[key] = object.values;
+			bindings[side] = id;
+		}
+		else if (ip) {
 			if (!(family === 'ipv4' && validation.parseIPv4(ip)?.join('.') === ip) &&
 			    !(family === 'ipv6' && validation.parseIPv6(ip)))
 				throw new Error(_('Use a single host address matching the selected IP family.'));
@@ -81,13 +91,13 @@ function plan(sections, items, form) {
 	const reports = conflicts.analyze(rules.concat(result.map(r => r.options)), rules.length);
 	for (const r of result)
 		r.findings = reports[r.position - 1];
-	return { rules: result, warnings: Array.from(warnings) };
+	return { rules: result, bindings, warnings: Array.from(warnings) };
 }
 
 function describe(rule) {
 	const o = rule.options;
-	const diff = [ '+ config rule', ...Object.entries(o).map(([key, val]) =>
-		"+     option " + key + " '" + val + "'") ].join('\n');
+	const diff = [ '+ config rule', ...Object.entries(o).flatMap(([key, val]) =>
+		[val].flat().map(v => "+     " + (Array.isArray(val) ? 'list ' : 'option ') + key + " '" + v + "'")) ].join('\n');
 	return E('div', {}, [
 		E('strong', {}, [ '#' + rule.position + ' · ' + o.name + ' · ' + o.target + ' · ' + protocols.label(o.proto) ]),
 		packetpath.render(o),
@@ -104,6 +114,8 @@ return baseclass.extend({
 		if (!sections)
 			return { node: E('p', {}, [ _('Preview requires firewall read access.') ]), invalidate() {} };
 
+		const availableObjects = objects.collect(state).list;
+		const choices = availableObjects.map(o => [o.id, o.name + ' · ' + o.family]);
 		const fields = {};
 		const rows = {};
 		const output = E('div', { 'id': 'fm-result', 'aria-live': 'polite' });
@@ -128,6 +140,12 @@ return baseclass.extend({
 
 		function invalidate() {
 			output.replaceChildren();
+			for (const side of ['src', 'dest']) {
+				const input = fields[side + '_ip'];
+				input.disabled = !!fields[side + '_object'].value;
+				if (input.disabled)
+					input.value = '';
+			}
 			button.disabled = !chosen.size;
 			rows.group.hidden = chosen.size < 2;
 			rows.src.hidden = fields.direction.value === 'output';
@@ -138,7 +156,7 @@ return baseclass.extend({
 		button.addEventListener('click', () => {
 			const form = Object.fromEntries(Object.entries(fields).map(([k, element]) => [ k, element.value ]));
 			try {
-				const draft = plan(sections, Array.from(chosen.values()), form);
+				const draft = plan(sections, Array.from(chosen.values()), form, availableObjects);
 				output.replaceChildren(
 					E('h4', {}, [ form.direction.toUpperCase(), ' · ', _('Draft only. Reload to refresh the inventory.') ]),
 					...draft.warnings.map(text => E('p', { 'class': 'alert-message warning' }, [ text ])),
@@ -164,7 +182,8 @@ return baseclass.extend({
 			field('src', _('Source zone'), options), field('dest', _('Destination zone'), options),
 			field('role', _('DHCP role of the router'), [ [ 'server', _('Server') ], [ 'client', _('Client') ] ]),
 			field('family', _('IP family'), [ [ 'ipv4', 'IPv4' ], [ 'ipv6', 'IPv6' ], [ 'any', 'IPv4 + IPv6' ] ]),
-			field('src_ip', _('Source address')), field('dest_ip', _('Destination address')),
+			field('src_object', _('Source object'), choices), field('src_ip', _('Source address')),
+			field('dest_object', _('Destination object'), choices), field('dest_ip', _('Destination address')),
 			field('target', _('Action'), [ 'ACCEPT', 'REJECT', 'DROP' ].map(t => [ t, t ])),
 			button, output
 		]);
@@ -173,7 +192,7 @@ return baseclass.extend({
 			select({ direction, src, dest }) {
 				if (fields.direction.value !== direction || fields.src.value !== (src ?? '') ||
 				    fields.dest.value !== (dest ?? '')) {
-					for (const key of [ 'src_ip', 'dest_ip', 'target', 'role' ])
+					for (const key of [ 'src_ip', 'dest_ip', 'src_object', 'dest_object', 'target', 'role' ])
 						fields[key].value = '';
 				}
 				fields.direction.value = direction;

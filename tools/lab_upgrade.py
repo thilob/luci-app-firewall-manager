@@ -31,7 +31,7 @@ def verify(run, current):
     from lab_browser import chrome
 
     hashes = "sha256sum /etc/config/firewall /etc/config/firewall_manager"
-    for version in ("0.8-r2", "0.9-r1", "1.0_rc1-r4", current):
+    for version in ("0.8-r2", "0.9-r1", "1.0_rc1-r4", "1.1-r2", current):
         run(f"apk --no-network add /mnt/*-{version}.apk")
         for package in ("luci-app-firewall-manager", "luci-i18n-firewall-manager-de"):
             run(f"apk list --installed | grep -F '{package}-{version} '")

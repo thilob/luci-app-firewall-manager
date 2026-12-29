@@ -1,6 +1,6 @@
 # OpenWrt Firewall Manager
 
-Der Entwicklungsstand 1.1 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
+Der Entwicklungsstand 1.2 von `luci-app-firewall-manager` zeigt unter **Netzwerk → Firewall Manager** die Zonen, Zonenweiterleitungen und Verkehrsregeln in UCI-Reihenfolge. Die Bestandsansicht zeigt die Konfiguration der aktuellen LuCI-Sitzung einschließlich sichtbarer Vormerkungen. Den laufenden nftables-Regelsatz fragt sie nicht ab.
 
 Über **UCI-Optionen** lassen sich die Abschnittskennung und alle gesetzten Optionen einsehen. Nach Änderungen in der Standard-Firewall die Seite neu laden. Für Builds und VM-Tests steht ein [lokales Labor](docs/labor.md) bereit.
 
@@ -9,6 +9,27 @@ Der Entwicklungsstand 1.1 von `luci-app-firewall-manager` zeigt unter **Netzwerk
 1. Den gemeinsamen Ordner mit `openwrt`, `luci`, `firewall4` und `firewall-manager` öffnen.
 2. In `firewall-manager` die [lokalen Tests](docs/development.md) ausführen.
 3. Für den Paketbau und die VM-Tests das [Labor einrichten](docs/labor.md).
+
+## Netzwerkobjekte in 1.2
+
+1. **Netzwerkobjekte** öffnen. Einen eindeutigen Namen wie `Arbeitsplätze` vergeben. Je Zeile einen Host, ein Netz in CIDR-Schreibweise oder einen Bereich mit zwei vollständigen Adressen eingeben.
+2. **Änderungen prüfen** wählen, bestätigen und die LuCI-Änderungen prüfen. Nach dem Speichern die Ansicht neu laden.
+3. In der **Dienstbibliothek** die Dienste markieren und die **Regelvorschau** öffnen. Richtung, Zonen und passende IP-Familie einstellen. Ein **Quellobjekt** oder **Zielobjekt** auswählen. Auch beide Seiten können Objekte verwenden. Die Auswahl ersetzt die manuelle Adresse auf derselben Seite.
+4. In der Vorschau die einzelnen Adressen und Präfixe prüfen. Nach der Übernahme bleiben die Regeln in **Traffic Rules** sichtbar. Das Objekt zeigt die verknüpften Regeln mit Position und Richtung der Verknüpfung an.
+
+Beispiel für ein IPv4-Objekt mit drei Einträgen
+
+```text
+192.0.2.10
+192.0.2.64/28
+192.0.2.100-192.0.2.150
+```
+
+Auch IPv6 ist möglich, etwa `2001:db8::10` oder `2001:db8:20::/64`. Für jede IP-Familie ein eigenes Objekt anlegen. Einträge dürfen sich nicht überschneiden. Der Manager zerlegt Bereiche in passende Präfixe und akzeptiert bis zu 128 resultierende Adressen oder Präfixe je Objekt.
+
+**Änderungen und Löschschutz.** Beim Bearbeiten zeigt die Vorschau alle betroffenen Regeln. Weicht eine verknüpfte Adresse oder die IP-Familie vom erwarteten Stand ab, ist die Aktualisierung gesperrt. Die Regel in Traffic Rules prüfen. Über **Verknüpfung lösen und Adressen behalten** bleibt die aktuelle Regel erhalten. Ein Objekt lässt sich erst nach dem Lösen aller Verknüpfungen löschen. Auch bei einer Deinstallation bleiben die zuletzt übernommenen Adressen in den Regeln erhalten.
+
+**Austausch.** Ein JSON-Export enthält den Objektnamen und die eingegebenen Adressen. Die Datei vertraulich behandeln. Ein Import bis 16 KiB öffnet einen neuen Entwurf. Verknüpfungen werden nicht mitübertragen. Regelkopien und Gruppenimporte verwenden die konkreten Adressen als unabhängige Kopien. [Speicherformat und Grenzen](docs/architecture.md#netzwerkobjekte-in-12)
 
 ## Paketsimulation in 0.9
 

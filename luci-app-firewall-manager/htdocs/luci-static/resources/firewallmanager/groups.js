@@ -151,6 +151,10 @@ function prepare(state, id, action, selected, target) {
 			if ((action === 'enable' || action === 'disable') && active !== (action === 'enable'))
 				operations.push({ ...step, kind: 'set', values: { enabled: active ? '0' : '1' } });
 		}
+		if (action === 'delete') {
+			for (const link of state.metadata.filter(s => s['.type'] === 'address_link' && ids.has(s.rule)))
+				operations.push({ config: 'firewall_manager', kind: 'remove', id: link['.name'], before: link });
+		}
 		if (action === 'detach' || action === 'delete') {
 			const member = group.member.filter(sid => !ids.has(sid));
 			if (!member.length)
@@ -225,7 +229,9 @@ function createRules(state, draft, label, baseline, allocate) {
 		if (!options.name || names.has(options.name) || position !== rules.length + operations.length + 1 ||
 		    (!protocols.portless(options.proto) && !options.dest_port) || ![ 'ipv4', 'ipv6', 'any' ].includes(options.family) ||
 		    !protocols.supported(options.proto) || !supported({ ...options, '.anonymous': false }) ||
-		    Object.entries(options).some(([key, val]) => !allowed.has(key) || typeof val !== 'string'))
+		    Object.entries(options).some(([key, val]) => !allowed.has(key) ||
+				(typeof val !== 'string' && !([ 'src_ip', 'dest_ip' ].includes(key) && draft.bindings?.[key.split('_')[0]] &&
+					Array.isArray(val) && val.length && val.every(v => typeof v === 'string')))))
 			throw new Error('invalid-draft');
 		names.add(options.name);
 		operations.push({ config: 'firewall', id: allocate('fm_r_'), kind: 'add',

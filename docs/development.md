@@ -120,3 +120,9 @@ tools/lab-test --upgrade
 Der erste Lauf prüft die neuen Funktionen auf Port 18084. Der zweite deckt die bestehenden Anwendungsfälle A1 bis A18 einschließlich Neustart und Deinstallation ab. Der dritte benötigt zusätzlich signierte Altversionen und testet die Migration bis zur aktuellen Revision. Die letzten beiden verwenden denselben Port 18082. Einzelheiten und Voraussetzungen stehen im [Laborbericht](labor.md#11-r2).
 
 Die [Beispieldatei für den Gruppenimport](architecture.md#gruppenverwaltung-in-11) verwendet UCI-Feldnamen. Für den Vergleich mit einer eigenen Dienstvorlage `dest_port` in der Gruppendatei und `destination_port` in der Vorlage beachten. Beim Abbrechen der Importvorschau dürfen keine neuen Vormerkungen entstehen.
+
+## Netzwerkobjekte in 1.2 prüfen
+
+`tools/lab-test --offline` enthält `tests/test_objects.js`. Die Tests prüfen unter anderem alle 256 Adressen eines Testnetzes gegen die Präfixe eines Bereichs, IPv6, ungültige Netze, mehrfache Verwendungen, Löschschutz und Änderungen durch eine andere Sitzung.
+
+Nach Paketbau und Signatur startet `tools/lab-test --objects` einen isolierten Gast auf Port 18084. Dieser Lauf und `--management` verwenden dieselbe Portweiterleitung und müssen nacheinander laufen. Für `--upgrade` müssen neben den vorherigen Laborpaketen auch beide signierten APKs von 1.1-r2 vorhanden sein.

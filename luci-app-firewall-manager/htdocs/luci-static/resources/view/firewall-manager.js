@@ -8,6 +8,7 @@
 'require firewallmanager.templates as templates';
 'require firewallmanager.conflicts as conflicts';
 'require firewallmanager.simulation as simulation';
+'require firewallmanager.objectview as objectview';
 
 function value(v) {
 	return (Array.isArray(v) ? v.join(', ') : v) || '—';
@@ -115,13 +116,14 @@ return view.extend({
 			E('div', { 'data-tab': 'templates', 'data-tab-title': _('Custom templates') }, [
 				templates.render(state, local, items?.length)
 			]),
+			E('div', { 'data-tab': 'objects', 'data-tab-title': _('Network objects') }, [ objectview.render(state) ]),
 			E('div', { 'data-tab': 'groups', 'data-tab-title': _('Rule groups') }, [ editor.render(state) ])
 		]);
 		const root = E('div', {}, [
 			E('h2', {}, [ _('Firewall Manager') ]),
 			panes,
 			...(state?.writable ? [] : [ E('p', {}, [ _('Read only. Check permissions and group data.') ]) ]),
-			E('small', {}, [ _('Version 1.1'), ' · ', _('Created with vibe coding.') ])
+			E('small', {}, [ _('Version 1.2'), ' · ', _('Created with vibe coding.') ])
 		]);
 		ui.tabs.initTabGroup(panes.childNodes);
 		return root;
